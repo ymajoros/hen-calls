@@ -2,7 +2,9 @@
 
 Acoustic measurements of clucks and long calls in open recordings of domestic chickens and red junglefowl, and a small synthesiser of these calls.
 
-**Draft, not peer reviewed.** The article is [article.pdf](https://ymajoros.github.io/hen-calls/article.pdf).
+> **Work in progress: this is not the final version.** The recordings are still being checked by ear, so the measurements may change. The synthesiser does not yet sound like real hens and is being reworked.
+
+Not peer reviewed. The article is [article.pdf](https://ymajoros.github.io/hen-calls/article.pdf).
 
 ## The synthesiser
 
