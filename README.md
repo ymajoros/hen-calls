@@ -52,6 +52,7 @@ The crowing rules (`src/crow.hpp`) are checked separately, on the rooster and he
 | `src/check.cpp` | accuracy on artificial signals with known values |
 | `src/render.mjs` | the synthetic calls that are analysed (fixed random seed) |
 | `data/screening.csv` | the 66 files screened, with source, author, licence, decision and reason |
+| `data/listening_stopped.csv` | answers of two listening sessions that were stopped early (file names are observation-sound numbers of iNaturalist) |
 | `data/recordings.csv` | the 14 recordings kept and the segments analysed |
 | `results/`, `figures/` | output of the analysis |
 
