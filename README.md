@@ -2,7 +2,7 @@
 
 Acoustic measurements of clucks and long calls in open recordings of domestic chickens and red junglefowl, and a small synthesiser of these calls.
 
-> **Work in progress: this is not the final version.** The recordings are still being checked by ear, so the measurements may change. The synthesiser does not yet sound like real hens and is being reworked.
+> **Work in progress: this is not the final version.** The recordings have been checked by ear by one listener only so far, so the measurements may change. The synthesiser does not yet sound like real hens and is being reworked.
 
 Not peer reviewed. The article is [article.pdf](https://ymajoros.github.io/hen-calls/article.pdf).
 
@@ -54,8 +54,9 @@ The crowing rules (`src/crow.hpp`) are checked separately, on the rooster and he
 | `src/check.cpp` | accuracy on artificial signals with known values |
 | `src/render.mjs` | the synthetic calls that are analysed (fixed random seed) |
 | `data/screening.csv` | the 66 files screened, with source, author, licence, decision and reason |
+| `data/listening.csv` | answers of the check by ear of every measured note |
 | `data/listening_stopped.csv` | answers of two listening sessions that were stopped early (file names are observation-sound numbers of iNaturalist) |
-| `data/recordings.csv` | the 14 recordings kept and the segments analysed |
+| `data/recordings.csv` | the 11 recordings kept and the segments analysed |
 | `results/`, `figures/` | output of the analysis |
 
 ## Licences
