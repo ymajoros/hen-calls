@@ -23,6 +23,7 @@ node synth/render-call2.mjs cackle.wav type=cackle hen=12 seed=3
 | `hen` | which bird: size, pitch, hoarseness and tempo |
 | `seed` | same seed, same sound |
 | `d` | length of the long note of the cackle (s) |
+| `hoarse` | 0 to 1: hoarseness; by default it depends on the bird |
 | `room` | 0 to 1: reflections of a small room |
 
 ```js
@@ -30,7 +31,7 @@ import { hencall2, HZ } from "./synth/hencall2.js";
 const samples = hencall2({ type: "cackle", hen: 7, seed: 1 });   // 32 kHz
 ```
 
-This is the second version. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. Known faults: too hoarse and noisy, and the end of the long note whistles. The article (sections 6 and 7) still describes and measures the first version, `synth/hencall.js`.
+This is the second version. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. It has not been tested by listeners yet. The article (sections 6 and 7) still describes and measures the first version, `synth/hencall.js`.
 
 To change the page, edit `web/page.html` and run `make index.html`. The real hens of the page (`web/real/`) are cut from two recordings by Christoph Moning (iNaturalist [65801453](https://www.inaturalist.org/observations/65801453) and [66788695](https://www.inaturalist.org/observations/66788695), CC BY), high-pass filtered at 300 Hz.
 

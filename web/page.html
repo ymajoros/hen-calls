@@ -33,7 +33,7 @@ pre { overflow-x: auto; background: var(--bg); border-radius: 8px; padding: .8re
 <body>
 <main>
 <h1>Hen call synthesiser</h1>
-<p style="border:2px solid currentColor;border-radius:8px;padding:.6rem .8rem"><strong>Work in progress: this is not the final version.</strong> The hens still sound a little hoarse and noisy, and the end of the cackle whistles. This is being reworked.</p>
+<p style="border:2px solid currentColor;border-radius:8px;padding:.6rem .8rem"><strong>Work in progress: this is not the final version.</strong> The sounds are still being compared with real hens by ear.</p>
 <p>Pick a call and press play. The call is computed in your browser, without any recording. Then compare it with a real hen.</p>
 
 <figure>
@@ -52,7 +52,8 @@ pre { overflow-x: auto; background: var(--bg); border-radius: 8px; padding: .8re
 <section>
 <h2>Settings</h2>
 <div class="field"><label for="hen">Hen</label><output id="heno"></output><input type="range" id="hen" min="1" max="60" step="1"><small>Each number is another bird: size, pitch, hoarseness and tempo.</small></div>
-<div class="field" id="df"><label for="d">Length of the long note</label><output id="do"></output><input type="range" id="d" min="0.2" max="0.8" step="0.05"><small>Cackle only.</small></div>
+<div class="field"><label for="hoarse">Hoarseness</label><output id="hoarseo"></output><input type="range" id="hoarse" min="0" max="1" step="0.05"><small>Changes with the hen until you set it.</small></div>
+<div class="field" id="df"><label for="d">Length of the long note</label><output id="do"></output><input type="range" id="d" min="0.2" max="0.7" step="0.05"><small>Cackle only.</small></div>
 <div class="field"><label for="room">Room</label><output id="roomo"></output><input type="range" id="room" min="0" max="1" step="0.1"></div>
 <div class="field"><label for="vol">Volume</label><output id="volo"></output><input type="range" id="vol" min="0" max="100" step="5" value="60"></div>
 <label class="check"><input type="checkbox" id="fresh" checked> Slightly different each time</label>
@@ -72,14 +73,14 @@ const $ = (id) => document.getElementById(id);
 const TYPES = { clucks: ["Clucks", "one at a time"], series: ["Clucking", "about five notes per second"], cackle: ["Cackle", "short notes, then a long one"] };
 const REAL = /*REAL*/;   // MP3 extracts of open recordings, for comparison only
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const LIMITS = { hen: [1, 60], d: [0.2, 0.8], room: [0, 1], seed: [0, 1e9] }, state = { type: "series", hen: 7, d: 0.4, room: 0.5, seed: 1 };
+const LIMITS = { hen: [1, 60], d: [0.2, 0.7], hoarse: [-1, 1], room: [0, 1], seed: [0, 1e9] }, state = { type: "series", hen: 7, d: 0.4, room: 0.5, hoarse: -1, seed: 1 };
 
 // Settings can come from the address, so that a link gives back the same sound.
 for (const [k, v] of new URLSearchParams(location.hash.slice(1))) { if (k === "type") { if (v in TYPES) state.type = v; } else if (k in LIMITS && Number.isFinite(+v)) state[k] = clamp(k === "hen" || k === "seed" ? Math.round(+v) : +v, ...LIMITS[k]); }
 if (location.hash.length > 1) $("fresh").checked = false;
 
 let last = null, shown = null, ctx = null, gain = null, node = null, turn = 0;
-const compute = () => hencall2({ type: state.type, seed: state.seed, hen: state.hen, d: state.d, room: state.room });
+const compute = () => hencall2({ type: state.type, seed: state.seed, hen: state.hen, d: state.d, room: state.room, ...(state.hoarse < 0 ? {} : { hoarse: state.hoarse }) });   // hoarse -1: as the bird is
 function sound(x) {
   shown = x; draw(x);
   if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } gain.gain.value = ($("vol").value / 100) ** 2;
@@ -108,14 +109,14 @@ function draw(x) {
 }
 function show() {
   for (const k of ["hen", "d", "room"]) $(k).value = state[k];
-  $("heno").textContent = state.hen; $("do").textContent = `${state.d.toFixed(2)} s`; $("roomo").textContent = `${Math.round(state.room * 100)} %`; $("volo").textContent = `${$("vol").value} %`;
+  const own = state.hoarse < 0 ? makeHen(state.hen).hoarse : state.hoarse; $("hoarse").value = own; $("hoarseo").textContent = `${Math.round(own * 100)} %`; $("heno").textContent = state.hen; $("do").textContent = `${state.d.toFixed(2)} s`; $("roomo").textContent = `${Math.round(state.room * 100)} %`; $("volo").textContent = `${$("vol").value} %`;
   const long = state.type === "cackle"; $("df").classList.toggle("off", !long); $("d").disabled = !long;
   for (const b of $("types").children) b.setAttribute("aria-pressed", b.dataset.type === state.type);
   if (last) $("info").textContent = `Synthetic: ${TYPES[state.type][0].toLowerCase()}, ${(last.length / HZ).toFixed(2)} s. Stronger marks are louder.`;
-  const { type, hen, d, room, seed } = state; $("code").textContent = `import { hencall2, HZ } from "./hencall2.js";\n\nconst samples = hencall2({ type: "${type}", hen: ${hen}, d: ${d}, room: ${room}, seed: ${seed} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
+  const { type, hen, d, room, seed } = state, h = state.hoarse < 0 ? "" : ` hoarse: ${state.hoarse},`; $("code").textContent = `import { hencall2, HZ } from "./hencall2.js";\n\nconst samples = hencall2({ type: "${type}", hen: ${hen}, d: ${d}, room: ${room},${h} seed: ${seed} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
 }
 for (const [k, [name, hint]] of Object.entries(TYPES)) { const b = document.createElement("button"); b.dataset.type = k; b.innerHTML = `${name}<small>${hint}</small>`; b.onclick = () => { state.type = k; play(); }; $("types").append(b); }
-for (const k of ["hen", "d", "room"]) { $(k).oninput = () => { state[k] = +$(k).value; show(); }; $(k).onchange = () => { state[k] = +$(k).value; play(); }; }
+for (const k of ["hen", "d", "room", "hoarse"]) { $(k).oninput = () => { state[k] = +$(k).value; show(); }; $(k).onchange = () => { state[k] = +$(k).value; play(); }; }
 $("vol").oninput = () => { if (gain) gain.gain.value = ($("vol").value / 100) ** 2; $("volo").textContent = `${$("vol").value} %`; };
 $("play").onclick = play; $("realb").onclick = playReal; $("stop").onclick = stop;
 $("wav").onclick = () => { last ??= compute(); const x = last, v = new DataView(new ArrayBuffer(44 + 2 * x.length)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); s(0, "RIFF"); v.setUint32(4, 36 + 2 * x.length, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, HZ, true); v.setUint32(28, 2 * HZ, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, 2 * x.length, true); x.forEach((u, i) => v.setInt16(44 + 2 * i, Math.round(clamp(u, -1, 1) * 32767), true)); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([v], { type: "audio/wav" })); a.download = `hen-${state.phrase || state.type}-${state.f}Hz.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
