@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hen call synthesiser</title>
+<meta name="description" content="Make chicken clucks and long calls in the browser. Computed, no recordings. Free WAV download.">
+<style>
+:root { color-scheme: light dark; --bg: #edf0ec; --card: #fbfcfa; --ink: #18211c; --soft: #56625b; --line: #cbd3cc; --comb: #b92d25; --on: #fff; --paper: #fff; --trace: 24,33,28; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141a17; --card: #1d2521; --ink: #e8eee9; --soft: #a3b0a8; --line: #38443d; --comb: #e2574c; --on: #1a0a08; --paper: #101512; --trace: 232,238,233; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.1; margin: 0 0 .4rem; letter-spacing: -.02em; }
+h2 { font-size: 1.05rem; margin: 0 0 .7rem; }
+p { margin: 0 0 1rem; max-width: 42rem; } .soft { color: var(--soft); }
+a { color: inherit; text-decoration-color: var(--comb); text-underline-offset: .2em; }
+figure { margin: 1.2rem 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem; }
+canvas { display: block; width: 100%; height: 240px; } figcaption { font-size: .85rem; color: var(--soft); margin-top: .5rem; min-height: 1.3em; }
+.grid { display: grid; gap: 1.2rem; grid-template-columns: 1fr; } @media (min-width: 48rem) { .grid { grid-template-columns: 1.1fr 1fr; } }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; min-width: 0; }
+.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.2rem, 1fr)); gap: .5rem; }
+button, select { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: .55rem .75rem; min-height: 44px; cursor: pointer; }
+button:hover { border-color: var(--comb); } :focus-visible { outline: 3px solid var(--comb); outline-offset: 2px; }
+.keys button { text-align: left; line-height: 1.25; } .keys small { display: block; color: var(--soft); } .keys button[aria-pressed=true] { border-color: var(--comb); box-shadow: inset 0 0 0 1px var(--comb); }
+.main { background: var(--comb); color: var(--on); border-color: var(--comb); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.field { display: grid; grid-template-columns: 1fr auto; gap: .1rem .8rem; margin-bottom: .8rem; } .field output { font-variant-numeric: tabular-nums; } .field input[type=range], .field select { grid-column: 1 / -1; width: 100%; accent-color: var(--comb); } .field input[type=range] { height: 28px; } .field.off { opacity: .45; }
+.field small { grid-column: 1 / -1; color: var(--soft); } label.check { display: flex; gap: .5rem; align-items: center; min-height: 44px; } input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--comb); }
+pre { overflow-x: auto; background: var(--bg); border-radius: 8px; padding: .8rem; font-size: .85rem; margin: 0 0 1rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Hen call synthesiser</h1>
+<p>Pick a call and press play. Every sound is computed in your browser; no recording is used and nothing is sent anywhere.</p>
+
+<figure>
+<canvas id="view" role="img" aria-label="Spectrogram of the last call: time across, frequency from 0 to 5 kilohertz upwards"></canvas>
+<figcaption id="info" aria-live="polite">Press play to see the call.</figcaption>
+</figure>
+
+<div class="grid">
+<section>
+<h2>Call</h2>
+<div class="keys" id="types"></div>
+<div class="row"><button class="main" id="play">Play</button><button id="stop">Stop</button><button id="random">Random call</button></div>
+<h2 style="margin-top:1.4rem">Phrases</h2>
+<div class="keys"><button id="series">Clucking<small>one note every 0.2 s or so</small></button><button id="cackle">Cackle<small>short notes, then a long one</small></button></div>
+<div class="row"><button id="wav">Download WAV</button><button id="link">Copy link</button></div>
+</section>
+<section>
+<h2>Settings</h2>
+<div class="field"><label for="f">Frequency</label><output id="fo"></output><input type="range" id="f" min="400" max="1300" step="10"></div>
+<div class="field" id="df"><label for="d">Duration</label><output id="do"></output><input type="range" id="d" min="0.3" max="3" step="0.1"><small>Long calls only. Short calls have their own duration.</small></div>
+<div class="field"><label for="throat">Throat</label><span></span><select id="throat"><option value="0">Medium</option><option value="1">Small and clear</option><option value="2">Large and breathy</option><option value="3">Hoarse</option></select></div>
+<div class="field"><label for="variant">Variant</label><output id="vo"></output><input type="range" id="variant" min="0" max="5" step="1"></div>
+<div class="field"><label for="vol">Volume</label><output id="volo"></output><input type="range" id="vol" min="0" max="100" step="5" value="60"></div>
+<label class="check"><input type="checkbox" id="fresh" checked> Slightly different each time</label>
+</section>
+</div>
+
+<section style="margin-top:1.2rem">
+<h2>Use it in your own project</h2>
+<p>The synthesiser is one JavaScript file without dependencies. It returns the samples of one call at 32 kHz.</p>
+<pre><code id="code"></code></pre>
+<p class="soft">How it works, and how it differs from real birds, is described in the <a href="https://github.com/ymajoros/hen-calls/blob/main/article.pdf">article</a>. Code and data: <a href="https://github.com/ymajoros/hen-calls">github.com/ymajoros/hen-calls</a>. Free to use and modify (MIT licence); the sounds you make are yours.</p>
+</section>
+</main>
+<script type="module">
+/*SYNTH*/
+const $ = (id) => document.getElementById(id);
+const TYPES = { cluck: ["Cluck", "short and dry"], soft: ["Soft cluck", "beak nearly closed"], hard: ["Hard cluck", "beak wide open"], rising: ["Rising", "goes up at the end"], trill: ["Trill", "rolled note"], moan: ["Moan", "long, no roughness"], rumble: ["Rumble", "long and low"], long: ["Long call", "opens, then roughens"] };
+const isLong = (t) => !FAMILIES[t][0].d, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const state = { type: "cluck", f: 700, d: 1.4, throat: 0, variant: 0, seed: 1, phrase: "" };
+const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+
+// Settings can come from the address, so that a link gives back the same sound.
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) { if (k === "type" ? v in TYPES : k === "phrase" ? ["", "series", "cackle"].includes(v) : k in state && Number.isFinite(+v)) state[k] = k === "type" || k === "phrase" ? v : +v; }
+state.f = clamp(state.f, 400, 1300); state.d = clamp(state.d, 0.3, 3); for (const [k, m] of [["throat", 3], ["variant", 5]]) state[k] = clamp(Math.round(state[k]), 0, m);
+if (location.hash.length > 1) $("fresh").checked = false;
+
+let last = null, ctx = null, gain = null, node = null;
+const mix = (parts) => { const n = Math.max(...parts.map(([t, s]) => Math.round(t * HZ) + s.length)), x = new Float32Array(n); for (const [t, s] of parts) { const o = Math.round(t * HZ); s.forEach((v, i) => (x[o + i] += v)); } let m = 1; for (const v of x) m = Math.max(m, Math.abs(v)); return m > 1 ? x.map((v) => v / m) : x; };
+function compute() {
+  const { type, f, d, throat, variant, seed, phrase } = state, r = seeded(seed), one = (o) => hencall({ type, f, d, throat, variant, random: r, ...o }), near = () => f * (1 + 0.06 * (2 * r() - 1)), parts = [];
+  if (!phrase) return one({});
+  const short = isLong(type) ? "cluck" : type; let t = 0;
+  for (let k = 0; k < (phrase === "series" ? 12 : 4); k++) { parts.push([t, one({ type: short, f: near(), variant: variant + k })]); t += 0.212 * (0.85 + 0.4 * r()); }   // 212 ms: median interval measured in the article
+  if (phrase === "cackle") parts.push([t, one({ type: "long", f: f * 1.1, d: clamp(d, 0.5, 1.5) })]);
+  return mix(parts);
+}
+function play() {
+  if ($("fresh").checked) state.seed = Math.floor(Math.random() * 1e6);
+  last = compute(); draw(last); show();
+  ctx ??= new AudioContext(); ctx.resume(); if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } gain.gain.value = ($("vol").value / 100) ** 2;
+  stop(); const b = ctx.createBuffer(1, last.length, HZ); b.copyToChannel(last, 0); node = ctx.createBufferSource(); node.buffer = b; node.connect(gain); node.start();
+}
+const stop = () => { try { node?.stop(); } catch {} node = null; };
+
+// Spectrogram, 0-5 kHz, 16 ms window, 50 dB below the maximum: the settings of the article's figures for short notes.
+function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } } for (let l = 2; l <= n; l <<= 1) { const a = (-2 * Math.PI) / l, h = l >> 1; for (let k = 0; k < h; k++) { const c = Math.cos(a * k), s = Math.sin(a * k); for (let i = k; i < n; i += l) { const j = i + h, x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; } } } }
+function draw(x) {
+  const c = $("view"), q = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight, L = 44, B = 34, T = 6, css = getComputedStyle(document.documentElement), g = c.getContext("2d"); c.width = W * q; c.height = H * q; g.scale(q, q);
+  const w = W - L - 8, h = H - B - T; g.fillStyle = css.getPropertyValue("--paper"); g.fillRect(L, T, w, h); g.font = "12px sans-serif"; g.strokeStyle = g.fillStyle = css.getPropertyValue("--soft"); g.textBaseline = "middle"; g.textAlign = "right";
+  for (let k = 0; k <= 5; k++) { const y = T + h * (1 - k / 5); g.fillText(k, L - 8, y); g.beginPath(); g.moveTo(L - 4, y); g.lineTo(L, y); g.stroke(); }
+  g.save(); g.translate(10, T + h / 2); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText("kHz", 0, 0); g.restore(); g.strokeRect(L, T, w, h); if (!x) return;
+  const dur = x.length / HZ + 0.06, N = 2048, win = 512, cols = Math.min(700, Math.floor(w)), K = Math.floor((5000 * N) / HZ), S = []; let top = 1e-12;
+  for (let i = 0; i < cols; i++) { const re = new Float32Array(N), im = new Float32Array(N), o = Math.round(((i + 0.5) / cols * dur - 0.03) * HZ) - win / 2; for (let k = 0; k < win; k++) re[k] = (x[o + k] ?? 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * k) / win)); fft(re, im); const p = new Float32Array(K + 1); for (let k = 0; k <= K; k++) { p[k] = re[k] ** 2 + im[k] ** 2; top = Math.max(top, p[k]); } S.push(p); }
+  const im = new ImageData(cols, 250), rgb = css.getPropertyValue("--trace").split(",").map(Number); for (let i = 0; i < cols; i++) for (let j = 0; j < 250; j++) { const v = 1 + (10 * Math.log10(S[i][Math.round((1 - j / 250) * K)] / top + 1e-12)) / 50, o = 4 * (j * cols + i); [im.data[o], im.data[o + 1], im.data[o + 2]] = rgb; im.data[o + 3] = 255 * clamp(v, 0, 1); }
+  const t = document.createElement("canvas"); t.width = cols; t.height = 250; t.getContext("2d").putImageData(im, 0, 0); g.drawImage(t, L, T, w, h); g.strokeRect(L, T, w, h);
+  const step = [0.02, 0.05, 0.1, 0.2, 0.5, 1].find((s) => dur / s <= 8) ?? 1; g.textAlign = "center"; for (let s = 0; s < dur - 0.03; s += step) { const X = L + ((s + 0.03) / dur) * w; g.beginPath(); g.moveTo(X, T + h); g.lineTo(X, T + h + 4); g.stroke(); g.fillText(+s.toFixed(2), X, T + h + 12); } g.fillText("Time (s)", L + w / 2, H - 6);
+}
+function show() {
+  for (const k of ["f", "d", "throat", "variant"]) $(k).value = state[k];
+  $("fo").textContent = `${state.f} Hz`; $("do").textContent = `${state.d.toFixed(1)} s`; $("vo").textContent = state.variant + 1; $("volo").textContent = `${$("vol").value} %`;
+  const long = isLong(state.type) || state.phrase === "cackle"; $("df").classList.toggle("off", !long); $("d").disabled = !long;
+  for (const b of $("types").children) b.setAttribute("aria-pressed", b.dataset.type === state.type && !state.phrase); $("series").setAttribute("aria-pressed", state.phrase === "series"); $("cackle").setAttribute("aria-pressed", state.phrase === "cackle");
+  if (last) $("info").textContent = `${state.phrase === "series" ? "Clucking" : state.phrase === "cackle" ? "Cackle" : TYPES[state.type][0]}, ${(last.length / HZ).toFixed(2)} s. Stronger marks are louder.`;
+  const { type, f, d, throat, variant } = state; $("code").textContent = `import { hencall, HZ } from "./hencall.js";\n\nconst samples = hencall({ type: "${type}", f: ${f}, d: ${d}, throat: ${throat}, variant: ${variant} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
+}
+for (const [k, [name, hint]] of Object.entries(TYPES)) { const b = document.createElement("button"); b.dataset.type = k; b.innerHTML = `${name}<small>${hint}</small>`; b.onclick = () => { state.type = k; state.phrase = ""; play(); }; $("types").append(b); }
+for (const k of ["series", "cackle"]) $(k).onclick = () => { state.phrase = k; play(); };
+for (const k of ["f", "d", "throat", "variant"]) { $(k).oninput = () => { state[k] = +$(k).value; show(); }; $(k).onchange = () => { state[k] = +$(k).value; play(); }; }
+$("vol").oninput = () => { if (gain) gain.gain.value = ($("vol").value / 100) ** 2; show(); };
+$("play").onclick = play; $("stop").onclick = stop;
+$("random").onclick = () => { const pick = (a) => a[Math.floor(Math.random() * a.length)]; Object.assign(state, { type: pick(Object.keys(TYPES)), phrase: pick(["", "", "", "series", "cackle"]), f: 450 + 10 * Math.floor(Math.random() * 60), d: +(0.5 + Math.random() * 1.8).toFixed(1), throat: pick([0, 1, 2, 3]), variant: pick([0, 1, 2, 3, 4, 5]) }); play(); };
+$("wav").onclick = () => { last ??= compute(); const x = last, v = new DataView(new ArrayBuffer(44 + 2 * x.length)), s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); s(0, "RIFF"); v.setUint32(4, 36 + 2 * x.length, true); s(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, HZ, true); v.setUint32(28, 2 * HZ, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, "data"); v.setUint32(40, 2 * x.length, true); x.forEach((u, i) => v.setInt16(44 + 2 * i, Math.round(clamp(u, -1, 1) * 32767), true)); const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([v], { type: "audio/wav" })); a.download = `hen-${state.phrase || state.type}-${state.f}Hz.wav`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+$("link").onclick = async () => { history.replaceState(null, "", "#" + new URLSearchParams(state)); try { await navigator.clipboard.writeText(location.href); $("link").textContent = "Link copied"; } catch { $("link").textContent = "Link is in the address bar"; } setTimeout(() => ($("link").textContent = "Copy link"), 2500); };
+addEventListener("resize", () => draw(last)); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => draw(last));
+last = compute(); draw(last); show();
+</script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{lmodern,microtype,amsmath,booktabs,graphicx,array,caption}
+\usepackage[round,authoryear]{natbib}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,allcolors=blue!50!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\emergencystretch}{2em}
+\input{results/numbers.tex}
+\makeatletter\let\tableinput\@@input\makeatother % plain \input, usable inside tabular
+\newcommand{\fz}{f_0}
+\newcommand{\code}[1]{\texttt{#1}}
+\definecolor{real}{HTML}{1F5FA8}\definecolor{syn}{HTML}{C4501B}\definecolor{jung}{HTML}{2E7D4F}
+
+\title{Clucks and long calls of domestic chickens and red junglefowl:\\ an acoustic study of open recordings and a call synthesiser}
+\author{Yannick Majoros\\ \small Independent researcher, \href{mailto:yannick@valuya.be}{yannick@valuya.be}}
+\date{Preprint, December 2026. Not peer reviewed.}
+
+\begin{document}
+\maketitle
+\begin{abstract}\noindent
+Published work on chicken calls concentrates on what calls mean and how to detect them; measurements at the level of the single note are harder to find. We measured short and long notes in \AllRec{} openly licensed recordings of domestic chickens and red junglefowl from eleven recordists, kept from 66 screened files, with a small program that has no external dependencies. Across \AllSRec{} recordings with short notes (\AllS{} notes), the median note lasted \Alldur~ms (range of recording medians \AlldurR~ms) and successive notes started \Allioi~ms apart (\AllioiR~ms). Energy was concentrated between 600 and 1200~Hz in most domestic recordings and lay higher in the three junglefowl recordings. In one recording with a very low background, long calls began nearly pure and brightened partway through; the fundamental fell by about 20\,\% within 0.4~s, and components midway between the harmonics, as expected from period doubling, appeared progressively. We describe a compact source--filter synthesiser of these sounds and pass its output through the same measurements. It reproduces note duration and the main energy band, but it keeps the pitch constant at the opening, is too bright, and roughens too soon. The sample is small and opportunistic, the birds are not identified, short sounds were not checked to be vocal, and no listening test was made.
+\end{abstract}
+
+\section{Introduction}
+\citet{Collias1987} described 24 signals in red junglefowl and considered them essentially the same as those of domestic fowl; an acoustic ethogram of adult hens is given by \citet{Huber1978}. The repertoire does not have to be learned by ear: chicks deafened when one day old still developed the normal types of calls \citep{Konishi1963}. Differences do exist between stocks \citep{Stone1984} and, for the cock's crow, between junglefowl and White Leghorns, with a partly identified genetic basis \citep{Wright2025}; in red junglefowl, crow frequency is related to wing length but not to body mass \citep{Hao2023}.
+
+Much of the literature asks what calls are for. Alarm calls differ for aerial and ground threats \citep{Marler1987}, depend on the audience \citep{Karakashian1988} and grade with the size, speed and distance of the object \citep{Wilson2012}. Food calls make hens search for food \citep{Evans1999,Evans2007}, and maternal food calling depends on the food \citep{Wauters2003}. Chicks recognise the clucking of their own hen \citep{Falt1981}, prefer clucks of normal pitch to clucks 33\,\% higher \citep{Kent1993}, and are attracted by the pulsed pattern of the cluck \citep{DeTommaso2019}. The cackle given after laying seems to discourage courtship rather than advertise fertility \citep{Pizzari2001}. General reviews of chicken cognition and behaviour cover vocal communication \citep{Marino2017,Garnham2018}.
+
+A second line of work uses calls as welfare indicators \citep{Laurijs2021}. The \emph{gakel} call, a series of notes, increases when hens are thwarted \citep{Zimmerman1998,Zimmerman2000a}; hens change their calls with the reward they expect \citep{McGrath2017}, and people can tell reward calls from others \citep{McGrath2024}. Flock sound has been related to feather pecking \citep{Bright2008}, heat \citep{Du2020}, chick distress \citep{Herborn2020} and growth \citep{Fontana2016}. Automatic detection and classification of poultry sounds is an active field \citep{Mao2022,Grzywalski2025,Soster2025,Lin2026}, reviewed by \citet{Manikandan2025}.
+
+Quantitative descriptions of adult hens' notes are scattered. \citet{Puswal2024} give a mean of 2.56~s for the whole post-laying cackle, made of three or four short notes and a long one. \citet{McGrath2024} report the length of the sequences used as stimuli, from 0.88~s (fast clucks) to 3.77~s (gakel). \citet{Du2020,Du2021} define call types by duration and frequency band for labelling. \citet{Lin2025} read a fundamental of 800--1500~Hz from the spectra of pooled hen calls. In the texts we could consult we found no published distribution of the duration of single clucks and of the interval between them. Such values may well exist: we could read only the abstracts of \citet{Collias1987}, \citet{Kent1993} and \citet{McGrath2017}, among the most likely sources.
+
+Synthetic calls have a long history as stimuli: chicks were trained with tone sequences standing for parental calls \citep{Cowan1974}, and willow grouse chicks approached synthesised brooding calls \citep{Allen1979}. Generic synthesisers have been fitted to recorded animal sounds, hens and roosters included \citep{Hagiwara2022}, neural networks generate bird sounds \citep{Guei2023}, and an open-source physical model of the chicken airway appeared recently as software, without a publication.\footnote{\code{chicken-vocal-synth}, a fork of CHIMERA, \url{https://github.com/atimoda/chicken-vocal-synth}, commit b3483611c8, 20~November 2026.} We found no peer-reviewed description of a synthesiser dedicated to hen calls, nor an acoustic comparison of such a synthesiser with recordings.
+
+The aims of this study are (i) to measure note duration, rhythm and spectrum in recordings that anyone can reuse, (ii) to describe how a long call changes along its course, and (iii) to document a small synthesiser of these calls and compare it with the recordings, using the same program for both.
+
+\section{How a hen makes sound}
+The source is the syrinx, at the lower end of the trachea \citep{Myers1917,Kingsley2018}. In the chicken, membranes pushed into the airway by air-sac pressure vibrate, while tracheal muscles tense or relax them \citep{Youngren1974,Gaunt1977,Brackenbury1980}. Each call rides on a burst of expiratory activity \citep{Peek1975,Brackenbury1978}. Vibrating tissue driven by airflow is the mechanism found in all birds examined so far \citep{Goller1997,Elemans2015}.
+
+Two membranes do not imply two voices. Emperor and king penguins use two slightly different fundamentals \citep{Aubin2000}, but the domestic fowl is described as having a single, unpaired source \citep{Krakauer2009}, although paired sources are inferred for the ancestor of living birds \citep{Longtine2024}. In songbirds, simple and slow changes of control can produce abrupt transitions between vibration regimes \citep{Fee1998}, and one side alone can produce complex sounds \citep{Zollinger2008}. In period doubling, successive cycles alternate between large and small, which adds a component at $\fz/2$ and others halfway between the harmonics \citep{Wilden1998,DelOlmo2025}. Such phenomena are widespread in vertebrate calls \citep{Massenet2025,Amador2025}.
+
+Above the source, the trachea, mouth and beak act as a filter \citep{Fletcher1999,Beckers2003,Kazemi2023}. In songbirds a wider gape goes with more high-frequency energy \citep{Hoese2000,Goller2004}; we found no such measurement for chickens in the texts we could read. A trachea of 171~mm is tabulated for a 2.2~kg fowl \citep{Sverdlova2012}. Taken as a tube closed at one end, with a speed of sound of 350~m/s, it would resonate near $c/4L\approx 510$~Hz and at odd multiples. This is our own rough estimate; it ignores the mouth, the beak and losses. Source and filter are not independent in the chicken: in freshly dead roosters with the syrinx left in place, the fundamental followed the first tracheal resonance when the length of the trachea was changed \citep{Riede2019}.
+
+\section{Material}
+We screened 66 sound files, all under licences that allow reuse:
+\begin{itemize}\setlength\itemsep{0pt}
+\item four files from Wikimedia Commons, which had served to tune the synthesiser;
+\item all 58 sounds that iNaturalist returned on 27~December 2026 for \emph{Gallus gallus} (domestic form included) under CC0, CC~BY or CC~BY-SA, except those annotated only as male or as juvenile;
+\item four control-group files, the last segment of each pre-stress session, from the laying-hen dataset of \citet{Neethirajan2023}.
+\end{itemize}
+Files were sorted by inspecting spectrograms. We excluded 30 files with crowing or crow-like calls, 10 in which calls were too weak or covered by other sounds, 6 in which the caller or call type was unclear, one whose observer doubted the species and one with fewer than five measurable notes. The four files of \citet{Neethirajan2023} were excluded because they contain almost no energy below about 2.4~kHz, as after high-pass filtering, and show chick-like peeps; they cannot inform on adult clucks. The reason for each file is given in the repository.
+
+The analysed segments of the \AllRec{} remaining recordings (listed at the end of the article) total \AllSec~s and come from eleven recordists; three are red junglefowl. Three pairs (DE1/DE2, KH1/KH2, US1/US2) were each made by one recordist at one place and may contain the same birds. Sex was stated in only two cases. Some callers may therefore be males, which also cluck and cackle; we write ``chicken'' when the distinction matters. Formats range from uncompressed audio to MP3, AAC and Vorbis; microphones, distances and levels are unknown.
+
+\section{Methods}
+\paragraph{Preparation.} Files were decoded to mono at 32~kHz and high-pass filtered at 250~Hz. The envelope is the level, in 10~ms windows every 1~ms, of the signal further filtered between 500 and 5000~Hz (zero-phase Butterworth). The background level is the 10th percentile of the envelope over the analysed segment.
+
+\paragraph{Notes.} Starting from the loudest peak, each event is the region around a peak in which the envelope stays within 10~dB of it, and never closer than 6~dB to the background; dips under 20~ms are bridged. Events adjoining a louder one without a dip are discarded. We kept peaks at least 15~dB above the background, so that for most notes the duration does not depend on the absolute level. \emph{Short notes} last 20--150~ms and do not begin within 150~ms after a long note. \emph{Long notes} contain an event of at least 200~ms whose median autocorrelation peak exceeds 0.5; their extent is then measured 25~dB below the peak, with dips under 40~ms bridged, to include quiet beginnings. Because durations depend on the chosen drop, short notes were also measured at 6 and 15~dB. The interval between short notes is taken from onset to onset, up to 600~ms, when no long note intervenes.
+
+Short notes are defined by level and duration only. They were not checked to be vocal: pecks, wing beats or other birds may be included. As an indication, we report the share of short notes that have a measurable periodicity (autocorrelation peak above 0.6 in at least one frame).
+
+\paragraph{Spectrum.} Power spectra (32~ms Hann windows, 8~ms steps) are averaged over the note, and the mean background spectrum is subtracted. We report the peak frequency, the median frequency (which halves the energy between 300 and 6000~Hz) and the share of energy in 600--1200~Hz relative to 300--6000~Hz. This band was chosen during the tuning of the synthesiser, on files that belong to the sample; the median frequency does not depend on it.
+
+\paragraph{Pitch and period doubling.} The fundamental is estimated every 10~ms (5~ms in short notes) from the normalised autocorrelation over 25~ms, in the range 400--1500~Hz; the shortest period whose peak reaches 85\,\% of the best one is kept, then lowered by an octave, if this stays above 400~Hz, when the partial at half its frequency is within 12~dB of the strongest one and 3~dB above its surroundings. Frames with a peak below 0.6 are ignored. This is an autocorrelation method in the spirit of \citet{Boersma1993}, without his window correction or path search. Strong harmonics are a known cause of octave errors in such estimators \citep{Best2025}.
+Octave ambiguity is unavoidable here: a fundamental with strong even harmonics and a doubled period give similar spectra. We therefore speak of the \emph{main periodicity} $\fz$. As an index of period doubling we use the level of the partials at $(k-\tfrac12)\fz$, for $k=1,\dots,5$, above the mean level at $(k-\tfrac14)\fz$ and $(k-\tfrac34)\fz$, averaged in decibels, in 64~ms windows; a frame counts as doubled above 10~dB. Strong doubling also weakens the autocorrelation at the main period, so the most strongly doubled frames may be ignored and doubling underestimated.
+
+\paragraph{Opening of long calls.} For each long note we take as its \emph{opening} the instant with the largest rise of the share of energy above 1.8~kHz, comparing medians over 100~ms before and after, and we align the calls on it. The rise is positive by construction, whatever the signal. As a reference we give the largest \emph{fall} found in the same way in the same call: only a rise clearly larger than this fall indicates an opening. The change of $\fz$ compares the medians of 20--120~ms before and after. Changes to less than 0.58 or more than 1.75 times the initial value are treated as octave switches of the tracker and excluded.
+
+\paragraph{Check on known signals.} We used artificial pulse trains with known duration, pitch and alternation, 30 per condition, at signal-to-noise ratios of 15, 20 and 40~dB. Durations were overestimated by 1--2~ms. The median pitch error was below 0.2\,\% once octave errors were set aside. No doubled frame was reported without alternation. When every other pulse was weakened by 10\,\%, doubling was found in 97\,\% of frames at 40~dB but in at most 1\,\% at 20~dB and below: the index misses weak doubling in noise. Its response is not proportional to the alternation, so the share of doubled frames measures presence, not strength. When every other pulse was weakened by 40\,\% or more, up to 37\,\% of the signals were assigned to the wrong octave. The 25~dB criterion used for long notes was not tested.
+
+\paragraph{Statistics.} Notes within a recording are not independent \citep{Hurlbert1984}, the birds are not identified, and the number of individuals limits what an acoustic analysis can show \citep{Fischer2013}. We therefore give medians and quartiles for each recording, summarise across recordings by the median and range of these medians, and make no significance test.
+
+\section{Results}
+\subsection{Short notes}
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 3,horizontal sep=9mm,vertical sep=9mm,xticklabels at=edge bottom,yticklabels at=edge left},width=0.525\textwidth,height=0.235\textwidth,xmin=0,xmax=1.6,ymin=0,ymax=5,axis on top,ytick={0,1,...,5},xtick={0,0.4,...,1.6},tick align=outside,tick pos=left,title style={yshift=-1.5ex,font=\small},ticklabel style={font=\footnotesize},label style={font=\small}]
+\nextgroupplot[title={WM2, domestic, recorded}]\addplot graphics[xmin=0,xmax=1.6,ymin=0,ymax=5]{figures/short_WM2.png};
+\nextgroupplot[title={DE1, domestic, recorded}]\addplot graphics[xmin=0,xmax=1.6,ymin=0,ymax=5]{figures/short_DE1.png};
+\nextgroupplot[title={US1, domestic, recorded},ylabel={Frequency (kHz)}]\addplot graphics[xmin=0,xmax=1.6,ymin=0,ymax=5]{figures/short_US1.png};
+\nextgroupplot[title={KH1, junglefowl, recorded}]\addplot graphics[xmin=0,xmax=1.6,ymin=0,ymax=5]{figures/short_KH1.png};
+\nextgroupplot[title={\textcolor{syn}{Synthetic, type \emph{cluck}}},xlabel={Time (s)}]\addplot graphics[xmin=0,xmax=1.6,ymin=0,ymax=5]{figures/short_Sa.png};
+\nextgroupplot[title={\textcolor{syn}{Synthetic, type \emph{soft}}},xlabel={Time (s)}]\addplot graphics[xmin=0,xmax=1.6,ymin=0,ymax=5]{figures/short_Sb.png};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Short notes, recorded and synthetic, with identical axes and settings (16~ms Hann window; grey scale over 50~dB below each panel's maximum). The rhythm of the synthetic series (212~ms) was imposed from the measurements. The double note in each synthetic panel is one of the built-in variants.}\label{fig:short}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Short notes: median (quartiles). $n$: number of notes; $n_i$: number of onset-to-onset intervals. Peak: peak frequency. Median: median frequency. Share: energy in 600--1200~Hz relative to 300--6000~Hz. $^{j}$: junglefowl. Intervals are not given for the synthesiser, which does not choose its rhythm. Periodic: share of notes with a measurable periodicity.}\label{tab:short}
+\footnotesize\setlength{\tabcolsep}{4pt}\begin{tabular}{lrcrccrcr}\toprule
+Recording & $n$ & Duration (ms) & $n_i$ & Interval (ms) & Peak (Hz) & Median (Hz) & Share (\%) & Periodic (\%)\\\midrule
+\tableinput results/table_short.tex \bottomrule
+\end{tabular}
+\end{table}
+
+Short notes were measured in \AllSRec{} recordings (Fig.~\ref{fig:short}, Table~\ref{tab:short}). The median of the recording medians is \Alldur~ms, and all but one lie between \USEdurS{} and \DECdurS~ms; TR1, with notes of \TRBdurS~ms, stands apart. With a 6~dB or 15~dB criterion the central value becomes \AlldurSix{} or \AlldurFifteen~ms, so the duration of a cluck is meaningful only together with its criterion. The limits of the class also truncate the distributions of US4 (many notes near 20~ms) and TR1 (near 150~ms), and the number of notes changes with the criterion. The share of short notes with a measurable periodicity varies widely (\AllvoR\,\%): many are too brief, noisy or reverberant to show one, and some may not be calls.
+
+In the \AllioiRec{} recordings with at least five intervals (\AllioiN{} in all), the median interval is \Allioi~ms, with recording medians from \AllioiR~ms. Seven of the ten lie between 186 and 217~ms, that is about five notes per second. Restricted to pairs of notes that both have a measurable periodicity, the median is \AllioiP~ms (\AllioiPR~ms, \AllioiPRec{} recordings).
+
+Peak frequencies are \AllpkD~Hz in domestic recordings and \AllpkJ~Hz in the three junglefowl recordings. The median frequency, which does not depend on a chosen band, is \AllmdD~Hz and \AllmdJ~Hz respectively. The band 600--1200~Hz holds \AllshD\,\% of the energy in the former and \AllshJ\,\% in the latter (Fig.~\ref{fig:spec}); the ranges overlap, and the junglefowl peaks lie just above the edge of the band. With two recordists for junglefowl, this contrast may reflect place, equipment or call type as much as the birds.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=9mm,yticklabels at=edge left},width=0.52\textwidth,height=0.36\textwidth,xmode=log,xmin=300,xmax=6000,ymin=-42,ymax=2,xtick={300,600,1200,2400,4800},xticklabels={300,600,1200,2400,4800},minor tick style={draw=none},xlabel={Frequency (Hz)},xlabel style={yshift=2pt},ticklabel style={font=\footnotesize},label style={font=\small},title style={font=\small,yshift=-1ex},legend style={font=\footnotesize,draw=none,fill=white,fill opacity=0.85,text opacity=1,at={(0.5,-0.27)},anchor=north,legend columns=3,/tikz/every even column/.append style={column sep=5pt}},legend cell align=left]
+\nextgroupplot[title={Short notes},ylabel={Level (dB re maximum)}]
+\fill[black!9] (axis cs:600,-42) rectangle (axis cs:1200,2);
+\foreach \r in {US1,US2,CU1,US4,TR1,US3,DE2,DE1}{\addplot[real!55,thin,forget plot] table[x index=0,y index=1]{results/spectrum_short_\r.dat};}
+\addplot[real!55,thin] table[x index=0,y index=1]{results/spectrum_short_WM2.dat};\addlegendentry{domestic}
+\foreach \r in {KH2,TH1}{\addplot[jung,thin,densely dashed,forget plot] table[x index=0,y index=1]{results/spectrum_short_\r.dat};}
+\addplot[jung,thin,densely dashed] table[x index=0,y index=1]{results/spectrum_short_KH1.dat};\addlegendentry{junglefowl}
+\addplot[syn,very thick] table[x index=0,y index=1]{results/spectrum_short_S0.dat};\addlegendentry{synthetic}
+\nextgroupplot[title={Long notes}]
+\fill[black!9] (axis cs:600,-42) rectangle (axis cs:1200,2);
+\foreach \r in {US3,US5,DE2,DE1}{\addplot[real!55,thin,forget plot] table[x index=0,y index=1]{results/spectrum_long_\r.dat};}
+\addplot[real,thick] table[x index=0,y index=1]{results/spectrum_long_PL1.dat};\addlegendentry{PL1}
+\addplot[jung,thin,densely dashed] table[x index=0,y index=1]{results/spectrum_long_KH2.dat};\addlegendentry{KH2, junglefowl}
+\addplot[syn,very thick] table[x index=0,y index=1]{results/spectrum_long_S0.dat};\addlegendentry{synthetic}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Mean spectra after background subtraction, one curve per recording, each note having equal weight (sixth-octave bands in twelfth-octave steps). The curves of single domestic recordings are not labelled; right panel: DE1, DE2, US3 and US5 as thin lines. The grey band marks 600--1200~Hz.}\label{fig:spec}
+\end{figure}
+
+\subsection{Long notes}
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 3,horizontal sep=9mm,vertical sep=9mm,xticklabels at=edge bottom,yticklabels at=edge left},width=0.515\textwidth,height=0.255\textwidth,xmin=0,xmax=2.7,ymin=0,ymax=5,axis on top,ytick={0,1,...,5},xtick={0,0.5,...,2.5},tick align=outside,tick pos=left,title style={yshift=-1.5ex,font=\small},ticklabel style={font=\footnotesize},label style={font=\small}]
+\nextgroupplot[title={PL1, domestic, recorded (12.35 s)}]\addplot graphics[xmin=0,xmax=2.7,ymin=0,ymax=5]{figures/long_PL1a.png};
+\nextgroupplot[title={PL1, domestic, recorded (57.0 s)}]\addplot graphics[xmin=0,xmax=2.7,ymin=0,ymax=5]{figures/long_PL1b.png};
+\nextgroupplot[title={DE2, domestic, recorded (3.05 s)},ylabel={Frequency (kHz)}]\addplot graphics[xmin=0,xmax=2.7,ymin=0,ymax=5]{figures/long_DE2.png};
+\nextgroupplot[title={US3, domestic, recorded (1.8 s)}]\addplot graphics[xmin=0,xmax=2.7,ymin=0,ymax=5]{figures/long_US3.png};
+\nextgroupplot[title={\textcolor{syn}{Synthetic, hoarse throat}},xlabel={Time (s)}]\addplot graphics[xmin=0,xmax=2.7,ymin=0,ymax=5]{figures/long_Sa.png};
+\nextgroupplot[title={\textcolor{syn}{Synthetic, medium throat}},xlabel={Time (s)}]\addplot graphics[xmin=0,xmax=2.7,ymin=0,ymax=5]{figures/long_Sb.png};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Long notes, recorded and synthetic, with identical axes and settings (32~ms Hann window; grey scale over 50~dB below each panel's maximum). Times in brackets: start of the excerpt in the file. In PL1, the calls start as a nearly pure tone with a weak second harmonic; lines midway between the harmonics appear after the opening. The pitch (700~Hz) and length (2.4~s) of the synthetic calls were imposed.}\label{fig:long}
+\end{figure}
+
+\begin{table}[t]\centering\small
+\caption{Long notes in recordings with at least two: median (quartiles). $\fz$: main periodicity; where even harmonics dominate (DE1, DE2, US5, KH2) it may be twice the true fundamental, and a few octave switches also occur in PL1. Rise/fall: largest rise, and largest fall, of the share of energy above 1.8~kHz. Pitch: median change of $\fz$ from the 100~ms before the opening to the 100~ms after; falls: calls in which it drops by more than 3\,\%, octave switches excluded. Doubled: median share of doubled frames before $\to$ after the opening, and number of calls in which it increases. $^{j}$: junglefowl. Denominators are the calls in which the quantity could be measured.}\label{tab:long}
+\footnotesize\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{lrcccccccc}\toprule
+Recording & $n$ & Duration (ms) & $\fz$ (Hz) & Share (\%) & Rise/fall (dB) & Pitch (\%) & Falls & Doubled (\%) & Increases\\\midrule
+\tableinput results/table_long.tex \bottomrule
+\end{tabular}
+\end{table}
+
+Long notes occur in \AllLRec{} recordings, but only six contain two or more (Table~\ref{tab:long}, Fig.~\ref{fig:long}). They are of several kinds. In DE1 and DE2, series of short notes lead to a long one of about half a second, the pattern described for cackling \citep{Puswal2024}; PL1 has isolated calls of \PLBdurL~ms (median).
+
+PL1 has by far the lowest background, and we use it to describe the course of a long call (Fig.~\ref{fig:align}). This background is probably the work of a noise suppressor, which can also sharpen onsets. The calls are not all alike: they last from 0.3 to 2.6~s. In most, the first part is close to a pure tone. At the opening, the share of energy above 1.8~kHz rises by a median of \PLBrise~dB, against \PLBdrop~dB for the largest fall in the same calls. The rise exceeds the fall in 14 of 16 calls, so the brightening is a tendency rather than a sharp event in every call.
+
+The main periodicity then falls: by more than 3\,\% within about 0.1~s in \PLBfall{} calls, and in the aligned median by about 20\,\% after 0.4~s. The median slides through intermediate values, and is not a mixture of two octaves; only \PLBoctf\,\% of the frames after the opening lie an octave away from the initial value. Lines halfway between the harmonics also appear, and the share of doubled frames grows from under 20\,\% just before the opening to about half 0.5~s after it. It is larger after the opening than before in \PLBsubUp{} calls. In several calls these lines appear while the main harmonics stay in place, as expected from period doubling; an octave error of the tracker would not add lines to the spectrogram. We have not observed the vibration itself, and other mechanisms may give similar spectra. In the call at 57.0~s (Fig.~\ref{fig:long}, top right), the strongest component also jumps from about 0.7 to 1.1~kHz at 0.65~s; such a jump is a different phenomenon, which we did not quantify.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=14mm},width=0.355\textwidth,height=0.31\textwidth,xmin=-0.5,xmax=0.6,xlabel={Time from opening (s)},ticklabel style={font=\footnotesize},label style={font=\small},title style={font=\small,yshift=-1ex},legend style={font=\footnotesize,draw=none,fill=none},legend cell align=left]
+\nextgroupplot[title={Energy above 1.8 kHz (dB)},ymin=-40,ymax=5,legend pos=north west]
+\addplot[real,thick] table[x=t,y=high]{results/aligned_PL1.dat};\addlegendentry{PL1}
+\addplot[syn,thick,densely dashed] table[x=t,y=high]{results/aligned_S0.dat};\addlegendentry{synth.}
+\draw[black!40] (axis cs:0,-40)--(axis cs:0,5);
+\nextgroupplot[title={Pitch relative to before},ymin=0.7,ymax=1.1]
+\addplot[real,thick] table[x=t,y=f0]{results/aligned_PL1.dat};\addplot[syn,thick,densely dashed] table[x=t,y=f0]{results/aligned_S0.dat};
+\draw[black!40] (axis cs:0,0.7)--(axis cs:0,1.1);
+\nextgroupplot[title={Doubled frames (\%)},ymin=0,ymax=100]
+\addplot[real,thick] table[x=t,y=sub]{results/aligned_PL1.dat};\addplot[syn,thick,densely dashed] table[x=t,y=sub]{results/aligned_S0.dat};
+\draw[black!40] (axis cs:0,0)--(axis cs:0,100);
+\end{groupplot}
+\end{tikzpicture}
+\caption{Long calls aligned on their opening ($t=0$, by definition the largest rise): \PLBnL{} calls of PL1 and \SAnL{} synthetic calls. Medians (left, centre) and pooled share of doubled frames (right). Calls shorter than the window contribute only where they exist, so the ends rest on fewer calls.}\label{fig:align}
+\end{figure}
+
+The other recordings do not repeat this pattern. In DE1 and DE2 intermediate lines are present, but often from the start of the note, so that a low fundamental with strong even harmonics is equally possible. In US3, US5 and KH2 we detect almost no doubling, but the noise there could hide it.
+
+\section{The synthesiser}
+The synthesiser is a single function in plain JavaScript, without recorded sound or library, which computes one call at a time at $f_s=32$~kHz. It follows the source--filter approach used for speech \citep{Klatt1980}, for mammal calls \citep{Taylor2010} and for human nonverbal vocalisations \citep{Anikin2019}. Unlike physical models of the syrinx \citep{Gardner2001,Laje2005,Elemans2008}, it does not simulate tissue or air flow. This is deliberate. A physical model needs the air-sac pressure and the tension, mass and damping of the vibrating membranes during each call; we found no complete set of such values for hens, and guessed values could not be checked against sound recordings alone. The parameters used here are instead close to what can be measured on a recording: pitch, duration, spectrum and roughness. The price is that the synthesiser describes the sounds and does not explain how the bird produces them.
+
+\paragraph{Control.} A call type is a family of variants. Each variant gives, as smooth curves of the normalised time $x\in[0,1]$, the pitch $m(x)$ relative to a target frequency $F$, the beak opening $o(x)\in[0,1]$, and the strength $e(x)$. Constants set the added roughness, the attack $c$, an optional repeat, trill, a vibrato $v(t)$ of about 1--4\,\%, and the time at which roughness sets in. Four ``throats'' differ in size $G$ (0.88--1.12, multiplying all resonances), roughness, breathiness $A$ and detuning $\varepsilon$ (0.004--0.012). The roughness $r$ is half that of the throat plus that of the variant, limited to 1; in long calls it rises from zero over 6\,\% of the duration, from the set time. All constants vary at random from call to call, $\varepsilon$ by up to 60\,\%.
+
+\paragraph{Source.} Two oscillators run at $f_1=F\,m\,(1+v+j)$ and $f_2=(1+\varepsilon)f_1$, where $j$ is a jitter drawn anew at each cycle, uniformly within $\pm(0.002+0.014\,r)$. With phase $p\in[0,1)$, each gives the pulse
+\begin{equation}
+g(p)=\begin{cases}\sin^2(\pi p/q)-q/2,&p<q\\-q/2,&p\ge q\end{cases}\qquad q=0.6-0.28\,o\,(0.4+0.6\,e),
+\end{equation}
+so that pulses become shorter, hence brighter, as the beak opens. One cycle in two is multiplied by $s=1-0.6\,r$, and the other is left unchanged ($s=1$), which produces the lines at multiples of $\fz/2$. The excitation is
+\begin{equation}
+u=e\left[a+\eta\,(0.05A+0.1\,r)\,(0.4+\max(0,a))\right],\qquad a=0.65\,s\,g(p_1)+0.35\,\tfrac{1+s}{2}\,g(p_2),
+\end{equation}
+with $\eta$ a low-pass filtered noise. The two oscillators serve to obtain slow beats; given the anatomy recalled above, they should not be read as two voices of the hen.
+
+\paragraph{Filter.} With $B[\,\cdot\,;f,Q]$ a second-order band-pass filter,
+\begin{equation}
+\begin{split}
+y={}&B[u;(720+330\,o)G,1.5]+0.75\,B[u;(1150+350\,o)G,2]+(0.5+0.9\,o)\,B[u;3400\,G,4]\\&+0.1\,u+0.09\,c\,B[w\,e^{-t/5\,\mathrm{ms}};1300\,G,1.5],
+\end{split}
+\end{equation}
+where $w$ is white noise (the attack). Two one-pole low-pass filters, the first opening with $o$, and a soft saturation at normalised loudness finish the call. The resonances were adjusted by comparing spectra, not derived from anatomy.
+
+\section{Recorded and synthetic calls compared}
+We rendered 60 short calls and 40 long calls (0.4--1.8~s) with target frequencies drawn uniformly from 500--1000~Hz, and analysed them exactly like the recordings (last rows of Tables~\ref{tab:short} and~\ref{tab:long}). The pitch and length of long calls are inputs, so agreement on these is not informative. The numbers of notes measured differ from the numbers rendered because double notes count twice and because some calls fall outside the two duration classes. Moreover, the synthesiser had been tuned on four files of the same sample, two of which (WM2, PL1) are used here. The comparison is a check of what was achieved, not an independent validation.
+
+Synthetic short notes last \SAdurS~ms, within the range of the recordings but longer than most, and their energy lies in the same band. Their harmonic lines are much cleaner than those of the recorded clucks (Fig.~\ref{fig:short}), partly because the recordings contain noise and reverberation. For long notes, three differences stand out (Fig.~\ref{fig:align}):
+\begin{itemize}\setlength\itemsep{0pt}
+\item the synthetic pitch stays constant at the opening, whereas it falls by about 20\,\% in PL1;
+\item the synthetic call is brighter: after the opening, the energy above 1.8~kHz is about $-11$~dB relative to the total, against $-26$ to $-18$~dB in PL1 (0.2--0.6~s);
+\item synthetic doubling is established within 0.2~s, against 0.4~s or more in PL1.
+\end{itemize}
+These three points are the main departures. No listening test was made, so we cannot say how natural people, or hens, would find these calls. Playback of synthetic calls to birds would be the relevant test; chicks do respond to artificial sounds built from the cluck \citep{DeTommaso2019}, and to the repetition rate of noise pulses alone \citep{Pochron2019}.
+
+\section{Limitations}
+\begin{itemize}\setlength\itemsep{0pt}
+\item \textbf{Sample.} Fourteen recordings by eleven people do not represent the species. The birds, their breed, age and context are unknown, and in most cases their sex. The description of the long-call opening rests on one recording, probably of one or a few birds.
+\item \textbf{Selection.} Files were kept because their calls were visible on a spectrogram, which favours loud and close birds. Sorting was done by an AI system from images, not by listening, and by a single judge.
+\item \textbf{Recording chain.} Lossy coding, automatic gain and noise suppression can alter levels, noise and high frequencies; domestic fowl also call louder in noise \citep{Brumm2009}. PL1, on which the description of long calls rests, is probably affected by noise suppression. MP3 coding at 128~kb/s leaves common measures unbiased on average but makes the peak frequency less precise \citep{Araya2019}; we found no equivalent study for Vorbis or AAC.
+\item \textbf{Reverberation} lengthens notes.
+\item \textbf{Measurement.} Durations depend on the criterion. Short notes were not verified to be vocal. Notes are separated by thresholds, and overlapping birds are not distinguished. $\fz$ carries an octave ambiguity, and weak doubling is missed in noise. Spectral peaks are not vocal-tract resonances, whose estimation has many pitfalls \citep{Fitch2025}.
+\item \textbf{Geography.} The recordings come from several countries, but they allow no conclusion about regional differences.
+\end{itemize}
+
+\section{Conclusion}
+In this small open sample, clucks are notes of some tens of milliseconds, repeated about five times per second in most recordings, with their energy mainly between 600 and 1200~Hz in domestic birds. One recording shows long calls that brighten partway through, drop in pitch and become progressively rough, in a way compatible with period doubling. A compact synthesiser reproduces part of this; the same measurements show where it departs from the recordings. Recordings of identified hens, in known contexts and with calibrated equipment, would be needed to go further, following current recommendations for comparative bioacoustics \citep{Odom2021}.
+
+\section*{Data and code availability}
+The analysis program (C++17, without external library), the synthesiser, the scripts, the screening list with the reason for each exclusion, the measurements and the recordings used are available at \url{https://github.com/ymajoros/hen-calls}. The command \code{make} rebuilds all numbers, tables and figures; it also needs FFmpeg, Node.js, Python and a \LaTeX{} engine. The synthesiser is the file \code{synth/hencall.js}; a page that plays its calls, shows their spectrograms and saves them as WAV files runs in a browser at \url{https://ymajoros.github.io/hen-calls/}.
+
+\section*{Ethics, funding, competing interests}
+No animal was handled or recorded for this study. This work received no funding. The author declares no competing interests.
+
+\section*{Credits and licence of the recordings}
+Figures~\ref{fig:short} and~\ref{fig:long} show spectrograms made from recordings listed in Table~\ref{tab:credits}. We thank their authors. The panels made from PL1 derive from a work under CC~BY-SA~3.0 and are shared under CC~BY-SA~4.0, like the rest of this article. The code is under the MIT licence.
+
+\begin{table}[h]\centering\footnotesize
+\caption{Recordings used. Sex as stated by the observer. Sources are links: Wikimedia Commons, or iNaturalist (iNat.) with the observation number; file names and licence versions are in the repository.}\label{tab:credits}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllllll}\toprule
+Code & Form & Sex & Place & Author & Licence & Source\\\midrule
+\tableinput results/table_credits.tex \bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
