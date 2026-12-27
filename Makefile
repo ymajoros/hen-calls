@@ -15,5 +15,5 @@ crow: build/crow_check ; sh src/crow_check.sh $(ESC50)
 analysis: results/numbers.tex
 results/table_credits.tex: src/credits.py data/screening.csv data/recordings.csv ; @mkdir -p results && python3 src/credits.py
 article.pdf: results/table_credits.tex article.tex references.bib results/numbers.tex ; $(TECTONIC) article.tex
-index.html: web/page.html web/build.mjs synth/hencall.js ; node web/build.mjs
+index.html: web/page.html web/build.mjs synth/hencall2.js ; node web/build.mjs
 .PHONY: all analysis crow

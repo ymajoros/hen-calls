@@ -2,39 +2,37 @@
 
 Acoustic measurements of clucks and long calls in open recordings of domestic chickens and red junglefowl, and a small synthesiser of these calls.
 
-> **Work in progress: this is not the final version.** The recordings have been checked by ear by one listener only so far, so the measurements may change. The synthesiser does not yet sound like real hens and is being reworked.
+> **Work in progress: this is not the final version.** The recordings have been checked by ear by one listener only so far, so the measurements may change. The synthesiser is being reworked: the page has a second version, which the article does not describe yet.
 
 Not peer reviewed. The article is [article.pdf](https://ymajoros.github.io/hen-calls/article.pdf).
 
 ## The synthesiser
 
-**[Play it in your browser](https://ymajoros.github.io/hen-calls/)**: eight calls, clucking and cackle phrases, settings, spectrogram, WAV download, and links that give back the same sound. Nothing to install. The page is the single file [index.html](index.html), which also works offline once downloaded.
+**[Play it in your browser](https://ymajoros.github.io/hen-calls/)**: single clucks, clucking and cackle, 60 different hens, a real hen to compare with, spectrogram, WAV download, and links that give back the same sound. The page is the single file [index.html](index.html), which also works offline once downloaded.
 
-`synth/hencall.js` is one JavaScript file without dependencies or recorded sound. To write a call to a WAV file (Node.js 18 or later):
+`synth/hencall2.js` is one JavaScript file without dependencies or recorded sound. To write a call to a WAV file (Node.js 18 or later):
 
 ```
-node synth/render-call.mjs cluck.wav type=cluck f=700
-node synth/render-call.mjs long.wav type=long f=650 d=1.5 throat=3
+node synth/render-call2.mjs clucks.wav type=series hen=7
+node synth/render-call2.mjs cackle.wav type=cackle hen=12 seed=3
 ```
 
 | Option | Meaning |
 |---|---|
-| `type` | `cluck`, `soft`, `hard`, `rising`, `trill`, `moan`, `rumble`, `long` |
-| `f` | target frequency (Hz) |
-| `d` | duration of long calls (s) |
-| `throat` | 0 to 3: size, roughness and breathiness |
-| `variant` | index of the variant within the type |
-
-In a page or a program, `hencall(options)` returns the samples of one call as an array at 32 kHz (`HZ`):
+| `type` | `clucks` (one at a time), `series` (clucking), `cackle` |
+| `hen` | which bird: size, pitch, hoarseness and tempo |
+| `seed` | same seed, same sound |
+| `d` | length of the long note of the cackle (s) |
+| `room` | 0 to 1: reflections of a small room |
 
 ```js
-import { hencall, HZ } from "./synth/hencall.js";
-const samples = hencall({ type: "cluck", f: 700 });
+import { hencall2, HZ } from "./synth/hencall2.js";
+const samples = hencall2({ type: "cackle", hen: 7, seed: 1 });   // 32 kHz
 ```
 
-To change the page, edit `web/page.html` and run `make index.html`. The clucking and cackle phrases of the page are simple sequences of calls (0.2 s between notes, varied at random); they are not models of a recorded sequence.
+This is the second version. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. Known faults: too hoarse and noisy, and the end of the long note whistles. The article (sections 6 and 7) still describes and measures the first version, `synth/hencall.js`.
 
-The equations are in section 6 of the article, and the comparison with the recordings in section 7. Known departures: no fall in pitch at the opening of long calls, too much energy above 1.8 kHz, roughness that sets in too fast.
+To change the page, edit `web/page.html` and run `make index.html`. The real hens of the page (`web/real/`) are cut from two recordings by Christoph Moning (iNaturalist [65801453](https://www.inaturalist.org/observations/65801453) and [66788695](https://www.inaturalist.org/observations/66788695), CC BY), high-pass filtered at 300 Hz.
 
 ## Reproducing the article
 
