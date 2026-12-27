@@ -8,8 +8,12 @@ build/%: src/%.cpp src/calls.hpp src/dsp.hpp ; @mkdir -p build && $(CXX) $(CXXFL
 build/wav/done: ; sh src/decode.sh && touch $@
 build/wav/synthetic_truth.csv: src/render.mjs synth/hencall.js build/wav/done ; node src/render.mjs synth/hencall.js build/wav
 results/numbers.tex: build/analyse build/check data/recordings.csv build/wav/synthetic_truth.csv ; @mkdir -p results figures && ./build/check > results/check.csv && ./build/analyse data/recordings.csv build/wav results
+build/screen_tool: src/screen.cpp src/crow.hpp src/calls.hpp src/dsp.hpp ; @mkdir -p build && $(CXX) $(CXXFLAGS) -o $@ $<
+# Crow detector: make crow ESC50=path/to/ESC-50/audio (not part of "all": the clips are not in this repository)
+build/crow_check: src/crow_check.cpp src/crow.hpp src/calls.hpp src/dsp.hpp ; @mkdir -p build && $(CXX) $(CXXFLAGS) -std=c++20 -o $@ $<
+crow: build/crow_check ; sh src/crow_check.sh $(ESC50)
 analysis: results/numbers.tex
 results/table_credits.tex: src/credits.py data/screening.csv data/recordings.csv ; @mkdir -p results && python3 src/credits.py
 article.pdf: results/table_credits.tex article.tex references.bib results/numbers.tex ; $(TECTONIC) article.tex
 index.html: web/page.html web/build.mjs synth/hencall.js ; node web/build.mjs
-.PHONY: all analysis
+.PHONY: all analysis crow

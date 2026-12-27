@@ -43,9 +43,12 @@ make analysis   # everything except the PDF
 
 Needs a C++17 compiler, FFmpeg, Node.js, Python 3 and [Tectonic](https://tectonic-typesetting.github.io) (or `make TECTONIC=...`). The analysis takes about a minute on six threads.
 
+The crowing rules (`src/crow.hpp`) are checked separately, on the rooster and hen clips of [ESC-50](https://github.com/karolpiczak/ESC-50), which are not included here: `make crow ESC50=path/to/ESC-50/audio` writes `results/crow_check.csv`.
+
 | Path | Content |
 |---|---|
 | `src/analyse.cpp`, `calls.hpp`, `dsp.hpp` | detection, measurements, figure panels |
+| `src/screen.cpp`, `crow.hpp`, `crow_check.cpp` | sorting of the files before listening, crowing rules and their check |
 | `src/check.cpp` | accuracy on artificial signals with known values |
 | `src/render.mjs` | the synthetic calls that are analysed (fixed random seed) |
 | `data/screening.csv` | the 66 files screened, with source, author, licence, decision and reason |

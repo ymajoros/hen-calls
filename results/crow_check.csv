@@ -1,0 +1,5 @@
+test,rooster_flagged,rooster_clips,hen_flagged,hen_clips
+as recorded,40,40,0,40
+noise 30 dB below the loudest 20 ms,40,40,0,40
+noise 20 dB below the loudest 20 ms,39,40,1,40
+cross-validation over 59 sources,39,40,0,40

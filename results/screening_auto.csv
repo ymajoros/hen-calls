@@ -1,0 +1,67 @@
+file,seconds,low_share,short_notes,long_notes,crow_phrases,decision,reason
+106467244-355532.m4a,7.5,0.95,7,1,1,listen,
+111621659-394772.m4a,5.3,0.91,0,0,0,excluded,fewer than five clear notes
+126467115-500438.wav,19.4,0.95,16,6,0,listen,
+13984545-23797.wav,44.9,0.95,75,2,2,listen,
+142053858-563650.wav,5.1,0.27,13,1,0,listen,
+150471688-610266.wav,2.5,0.67,0,0,0,excluded,fewer than five clear notes
+152039149-621871.m4a,9.0,0.92,2,3,1,listen,
+164787284-720121.wav,3.1,0.98,0,2,1,excluded,fewer than five clear notes
+167142591-736566.m4a,3.2,0.96,2,1,0,excluded,fewer than five clear notes
+190841141-844926.wav,28.2,0.67,2,3,0,listen,
+195644076-870159.mp3,121.2,0.90,21,31,14,listen,
+1.wav,9.4,0.72,0,5,0,listen,
+209287207-982374.wav,13.1,0.02,0,0,0,excluded,little energy below 2.4 kHz
+215517478-1036407.m4a,10.9,0.87,1,2,1,excluded,fewer than five clear notes
+217426466-1052318.wav,32.0,0.08,1,0,0,excluded,little energy below 2.4 kHz
+221280288-1083233.wav,14.3,0.80,37,0,0,listen,
+223060797-1096231.wav,4.1,0.90,11,0,0,listen,
+223060797-1096232.wav,1.6,0.94,0,2,0,excluded,fewer than five clear notes
+223060797-1096233.wav,1.5,0.91,0,2,0,excluded,fewer than five clear notes
+223784510-1100760.wav,7.4,0.96,2,2,1,excluded,fewer than five clear notes
+233226946-1150052.wav,51.2,0.83,3,7,3,listen,
+240240003-1195094.mpga,22.9,0.91,1,0,0,excluded,fewer than five clear notes
+250437237-1244314.m4a,47.9,0.96,11,4,1,listen,
+250990750-1247263.wav,7.2,0.37,0,0,0,excluded,fewer than five clear notes
+261415686-1305290.wav,21.1,0.88,82,1,0,listen,
+261416917-1305299.wav,117.8,0.38,100,10,0,listen,
+261417596-1305304.wav,16.8,0.90,16,2,2,listen,
+261417981-1305306.wav,25.1,0.88,13,3,1,listen,
+261418367-1305311.wav,3.9,0.89,2,1,0,excluded,fewer than five clear notes
+261418367-1305312.wav,29.7,0.39,10,4,0,listen,
+261891862-1308345.mp3,3.9,0.90,4,1,0,listen,
+269768968-1370203.m4a,5.7,1.00,5,1,0,listen,
+277278049-1433834.wav,12.2,0.58,6,1,0,listen,
+286762437-1504698.wav,29.8,0.50,2,3,0,listen,
+289662230-1524177.m4a,14.5,1.00,15,6,1,listen,
+2.ogg,11.2,0.92,36,1,0,listen,
+313027226-1632233.mp3,5.4,0.87,7,0,0,listen,
+323452776-1679488.wav,5.4,0.19,0,0,0,excluded,little energy below 2.4 kHz
+336201886-1750637.mp3,10.8,0.95,45,2,0,listen,
+338636829-1767141.wav,27.1,0.97,0,0,0,excluded,fewer than five clear notes
+348887123-1851989.m4a,15.7,0.95,21,1,0,listen,
+349946583-1860233.m4a,9.2,0.88,3,1,0,excluded,fewer than five clear notes
+350877702-1867701.m4a,13.2,0.60,2,1,0,excluded,fewer than five clear notes
+359281605-1933672.wav,10.6,0.89,5,4,0,listen,
+362840425-1961026.wav,11.0,0.22,0,0,0,excluded,fewer than five clear notes
+362840462-1961029.wav,16.1,0.48,0,0,0,excluded,fewer than five clear notes
+397734525-2148494.m4a,17.3,0.95,0,2,0,excluded,fewer than five clear notes
+3.ogg,65.0,0.99,15,18,9,listen,
+40129075-62146.m4a,3.7,0.94,1,1,0,excluded,fewer than five clear notes
+401914249-2165838.mp3,27.6,0.80,0,0,0,excluded,fewer than five clear notes
+414901147-2230249.wav,24.0,0.03,1,1,0,excluded,little energy below 2.4 kHz
+414901147-2230252.wav,15.1,0.06,13,0,0,excluded,little energy below 2.4 kHz
+419201470-2254663.wav,1.8,0.69,0,2,1,excluded,fewer than five clear notes
+4.ogg,20.3,0.98,32,5,0,listen,
+65801453-151457.mp3,42.0,0.90,125,7,0,listen,
+66788695-154277.mp3,30.1,0.97,59,11,0,listen,
+69497317-163914.m4a,17.3,0.98,2,1,0,excluded,fewer than five clear notes
+73384483-184346.m4a,9.2,0.80,12,1,0,listen,
+76257435-202756.m4a,19.5,0.61,0,0,0,excluded,fewer than five clear notes
+77757977-213549.m4a,32.4,0.87,26,3,0,listen,
+80283367-233364.m4a,5.9,0.87,0,2,0,excluded,fewer than five clear notes
+91768706-293949.wav,19.2,0.87,8,1,0,listen,
+Ctrl_W4_D1_PrS_4.mp3,419.7,0.00,1701,13,0,excluded,little energy below 2.4 kHz
+Ctrl_W4_D2_PrS_4.mp3,641.3,0.00,2604,24,0,excluded,little energy below 2.4 kHz
+Ctrl_W4_D3_PrS_4.mp3,612.1,0.00,2977,2,0,excluded,little energy below 2.4 kHz
+Ctrl_W5_D1_PrS_4.mp3,630.0,0.00,2370,33,0,excluded,little energy below 2.4 kHz
