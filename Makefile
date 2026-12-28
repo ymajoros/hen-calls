@@ -6,7 +6,7 @@ TECTONIC ?= tectonic
 all: article.pdf index.html henograph.html
 build/%: src/%.cpp src/calls.hpp src/dsp.hpp ; @mkdir -p build && $(CXX) $(CXXFLAGS) -o $@ $<
 build/wav/done: ; sh src/decode.sh && touch $@
-build/wav/synthetic_truth.csv: src/render.mjs synth/hencall.js build/wav/done ; node src/render.mjs synth/hencall.js build/wav
+build/wav/synthetic_truth.csv: src/render.mjs synth/hencall3.js synth/hencall2.js synth/henphys.js build/wav/done ; node src/render.mjs synth/hencall3.js build/wav
 results/numbers.tex: build/analyse build/check data/recordings.csv build/wav/synthetic_truth.csv ; @mkdir -p results figures && ./build/check > results/check.csv && ./build/analyse data/recordings.csv build/wav results
 build/screen_tool: src/screen.cpp src/crow.hpp src/calls.hpp src/dsp.hpp ; @mkdir -p build && $(CXX) $(CXXFLAGS) -o $@ $<
 # Crow detector: make crow ESC50=path/to/ESC-50/audio (not part of "all": the clips are not in this repository)
