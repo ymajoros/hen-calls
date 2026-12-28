@@ -4,6 +4,7 @@
 #include <sstream>
 #include <thread>
 #include <atomic>
+#include <random>
 using std::string; using std::vector;
 static vector<string> split(const string& s, char d) { vector<string> o; string t; std::istringstream i(s); while (std::getline(i, t, d)) o.push_back(t); return o; }
 struct Rec { string code, file, taxon, sex, use; vector<string> sensRows; vector<std::pair<double, double>> okS, okL; vector<std::pair<double, double>> seg; vector<Call> shorts, longs; Vec ioi, ioiP, spS, spL; double secs = 0; bool synth = false; };
@@ -43,6 +44,26 @@ template <class F> static Vec col(const vector<Call>& v, F f) { Vec o; for (auto
 static string num(double v, int d) { if (v != v) return "--"; char b[32]; snprintf(b, 32, "%.*f", d, v); return b; }
 static string iqr(const Vec& v, double k, int d) { return v.empty() ? "--" : num(k * quantile(v, .5), d) + " (" + num(k * quantile(v, .25), d) + "--" + num(k * quantile(v, .75), d) + ")"; }
 
+// 95 % percentile interval of the median of the group medians: recordings are drawn first, then notes inside each one.
+static std::pair<double, double> boot(const vector<Vec>& g) {
+  std::mt19937_64 r(1); Vec o; for (int b = 0; b < 10000; b++) { Vec m; for (size_t i = 0; i < g.size(); i++) { const Vec& u = g[r() % g.size()]; Vec w(u.size()); for (double& x : w) x = u[r() % u.size()]; m.push_back(quantile(w, .5)); } o.push_back(quantile(m, .5)); }
+  return {quantile(o, .025), quantile(o, .975)};
+}
+static std::pair<double, double> boot1(const Vec& u, bool mean) {   // the same for the median or the mean of independent values (calls)
+  std::mt19937_64 r(1); Vec o; for (int b = 0; b < 10000; b++) { Vec w(u.size()); double s = 0; for (double& x : w) s += x = u[r() % u.size()]; o.push_back(mean ? s / w.size() : quantile(w, .5)); }
+  return {quantile(o, .025), quantile(o, .975)};
+}
+static double mean(const Vec& v) { double s = 0; for (double u : v) s += u; return v.empty() ? NAN : s / v.size(); }
+// Number of independent values that the notes are worth, from the one-way intraclass correlation of their logarithms.
+static double effective(const vector<Vec>& g) {
+  double N = 0, S = 0, q = 0; for (auto& v : g) { N += v.size(); q += double(v.size()) * v.size(); for (double u : v) S += std::log(u); }
+  double k = g.size(), B = 0, W = 0; for (auto& v : g) { double m = 0; for (double u : v) m += std::log(u) / v.size(); B += v.size() * (m - S / N) * (m - S / N); for (double u : v) W += (std::log(u) - m) * (std::log(u) - m); }
+  B /= k - 1; W /= N - k; double n0 = (N - q / N) / (k - 1), icc = std::max(0.0, (B - W) / (B + (n0 - 1) * W)); return N / (1 + (N / k - 1) * icc);
+}
+// Course of a long note around its opening i, call by call: pitch 0.4 s later relative to before; share of doubled frames in [a, b) frames.
+static double pitchAt(const Call& c, const Open& o) { Vec v; for (int j = o.i + 35; j < o.i + 45 && j < (int)c.fr.size(); j++) if (c.fr[j].clarity > 0.6) v.push_back(c.fr[j].f0); return v.empty() ? NAN : quantile(v, .5) / o.f0; }
+static double doubled(const Call& c, int a, int b) { double n = 0, k = 0; for (int j = std::max(0, a); j < b && j < (int)c.fr.size(); j++) if (c.fr[j].sub == c.fr[j].sub) { n++; k += c.fr[j].sub > 10; } return n < 3 ? NAN : k / n; }
+
 static void panel(const string& path, const Vec& raw, double fs, double from, double len, int win) {   // grey spectrogram, 0-5 kHz, 50 dB below the panel maximum
   const int W = 900, H = 300; Vec x = raw; butter2(x, 250, fs, true); vector<Vec> c; double top = 0;
   for (int i = 0; i < W; i++) { c.push_back(frameSpectrum(x, std::lround((from + len * (i + .5) / W) * fs), win, 4096)); for (int k = 300 * 4096 / fs; k < 5000 * 4096 / fs; k++) top = std::max(top, c.back()[k]); }
@@ -79,7 +100,7 @@ int main(int, char** v) {
     string name = r.synth ? string("Synthetic") : r.code + (r.taxon == "junglefowl" ? "$^{j}$" : "");
     if (r.code == "S0") { tS << "\\midrule\n"; tL << "\\midrule\n"; }
     if (du.size() >= 5) tS << name << " & " << du.size() << " & " << iqr(du, 1000, 0) << " & " << (r.ioi.size() < 5 ? "--" : std::to_string(r.ioi.size())) << " & " << (r.ioi.size() < 5 ? "--" : iqr(r.ioi, 1000, 0)) << " & " << iqr(pk, 1, 0) << " & " << q(mf, 1, 0) << " & " << iqr(sh, 100, 0) << " & " << num(100. * vo.size() / du.size(), 0) << " \\\\\n";
-    if (dl.size() >= 2) tL << name << " & " << dl.size() << " & " << iqr(dl, 1000, 0) << " & " << iqr(fl, 1, 0) << " & " << iqr(sl, 100, 0) << " & " << q(od, 1, 0) << "/" << q(ofa, 1, 0) << " & " << sgn(q(of, 100, 0)) << " & " << fall << "/" << no << " & " << q(os0, 100, 0) << " $\\to$ " << q(os1, 100, 0) << " & " << sup << "/" << os0.size() << " \\\\\n";
+    if (dl.size() >= 2) tL << name << " & " << dl.size() << " & " << iqr(dl, 1000, 0) << " & " << iqr(fl, 1, 0) << " & " << iqr(sl, 100, 0) << " & " << q(od, 1, 0) << "/" << q(ofa, 1, 0) << " & " << (of.size() < 3 ? string("--") : sgn(q(of, 100, 0))) << " & " << fall << "/" << no << " & " << q(os0, 100, 0) << " $\\to$ " << q(os1, 100, 0) << " & " << sup << "/" << os0.size() << " \\\\\n";
     for (int w = 0; w < 2; w++) { Vec& s = w ? r.spL : r.spS; if (s.empty() || (w ? dl.size() < 2 : du.size() < 5)) continue; std::ofstream f(out + "/spectrum_" + (w ? "long_" : "short_") + r.code + ".dat"); Vec y; double m = -1e9; for (double g = 300; g <= 6000; g *= std::pow(2, 1 / 12.)) { double e = 0; for (int i = std::ceil(g / 1.06 * NF / fs); i <= g * 1.06 * NF / fs; i++) e += s[i]; y.push_back(dB(e)); m = std::max(m, y.back()); } double g = 300; for (double u : y) { f << num(g, 1) << ' ' << num(std::max(-50.0, u - m), 1) << '\n'; g *= std::pow(2, 1 / 12.); } }
     if (!r.shorts.empty()) { std::ofstream f(out + "/dur_" + r.code + ".dat"); for (double u : du) f << num(u * 1000, 0) << '\n'; }
     if (r.longs.size() > 9) {   // medians aligned on the opening
@@ -96,6 +117,46 @@ int main(int, char** v) {
     auto rng = [&](Vec v) { return num(quantile(v, 0), 0) + "--" + num(quantile(v, 1), 0); };
     M("voR", rng(vf)); M("mdD", rng(md)); M("mdJ", rng(mj)); M("ioiP", num(quantile(ip, .5), 0)); M("ioiPR", rng(ip)); M("ioiPRec", std::to_string(ip.size())); M("Rec", std::to_string(nR)); M("Sec", num(sec, 0)); M("S", std::to_string(nS)); M("L", std::to_string(nL)); M("LRec", std::to_string(rL)); M("SRec", std::to_string(d.size())); M("dur", num(quantile(d, .5), 0)); M("durR", rng(d)); M("ioi", num(quantile(i, .5), 0)); M("ioiR", rng(i)); M("ioiRec", std::to_string(i.size())); M("ioiN", std::to_string(nI)); M("pkD", rng(pd)); M("pkJ", rng(pj)); M("shD", rng(sd)); M("shJ", rng(sj));
     for (double q : {6., 15.}) { Vec v; for (auto& r : R) if (!r.synth && r.shorts.size() >= 5) for (auto& l : r.sensRows) { auto c = split(l, ','); if (stod(c[1]) == q) v.push_back(stod(c[3])); } M(q == 6 ? "durSix" : "durFifteen", num(quantile(v, .5), 0)); }
+  }
+  {   // uncertainty, weight of each recording, sensitivity to the settings; also written to robustness.csv
+    std::ofstream rb(out + "/robustness.csv"), pl(out + "/pitch_limit.csv"), sa(out + "/set_aside.csv"), tP(out + "/table_pitch.tex"); rb << "quantity,value,low,high\n";
+    auto M = [&](string n, string val) { mac << "\\newcommand{\\Rob" << n << "}{" << val << "}\n"; }; auto med = [](const Vec& v) { return quantile(v, .5); };
+    auto put = [&](string n, double v, double lo, double hi, int d) { rb << n << ',' << num(v, d) << ',' << num(lo, d) << ',' << num(hi, d) << '\n'; };
+    auto ms = [](Vec v) { for (double& u : v) u *= 1000; return v; }; auto durs = [&](const Rec& r) { return ms(col(r.shorts, [](auto& c) { return c.dur(); })); };
+    const std::map<string, string> place{{"DE1", "DE"}, {"DE2", "DE"}, {"KH1", "KH"}, {"KH2", "KH"}, {"US1", "HI"}, {"US2", "HI"}};   // pairs made by one recordist at one place
+    for (int w = 0; w < 2; w++) {
+      string n = w ? "ioi" : "dur"; vector<Vec> g; std::map<string, Vec> pl2; Vec m; for (auto& r : R) { Vec v = w ? ms(r.ioi) : durs(r); if (r.synth || v.size() < 5) continue; g.push_back(v); m.push_back(med(v)); pl2[place.count(r.code) ? place.at(r.code) : r.code].push_back(med(v)); }
+      auto [lo, hi] = boot(g); put(n + " median of recording medians (ms)", med(m), lo, hi, 0); M(n + "CI", num(lo, 0) + "--" + num(hi, 0));
+      Vec loo; for (size_t i = 0; i < m.size(); i++) { Vec u = m; u.erase(u.begin() + i); loo.push_back(med(u)); } put(n + " leaving one recording out (ms)", med(m), quantile(loo, 0), quantile(loo, 1), 0); M(n + "Loo", num(quantile(loo, 0), 0) + "--" + num(quantile(loo, 1), 0));
+      Vec pm; for (auto& [k, v] : pl2) pm.push_back(med(v)); put(n + " one value per place (ms)", med(pm), quantile(pm, 0), quantile(pm, 1), 0); M(n + "Place", num(med(pm), 0)); M(n + "PlaceN", std::to_string(pm.size()));
+      M(n + "Eff", num(effective(g), 0)); put(n + " number of independent values", effective(g), NAN, NAN, 0);
+    }
+    {   // regularity of the rhythm: coefficient of variation of the intervals
+      auto cv = [&](const Vec& v) { double m = mean(v), s = 0; for (double u : v) s += (u - m) * (u - m); return std::sqrt(s / v.size()) / m; }; Vec c; for (auto& r : R) if (r.ioi.size() >= 5) { if (r.synth) { M("cvS", num(cv(r.ioi), 2)); put("interval variation, synthetic", cv(r.ioi), NAN, NAN, 2); } else c.push_back(cv(r.ioi)); }
+      M("cvR", num(quantile(c, 0), 2) + "--" + num(quantile(c, 1), 2)); put("interval variation, recordings", med(c), quantile(c, 0), quantile(c, 1), 2); }
+    {   // share of short notes whose -15 dB point is hidden by the background (peak less than 15 + 6 dB above it), hence shortened
+      Vec h; int k = 0, n = 0; for (auto& r : R) if (!r.synth && r.shorts.size() >= 5) { int j = 0; for (auto& c : r.shorts) j += c.snr < 15 + P.above; k += j; n += r.shorts.size(); h.push_back(100. * j / r.shorts.size()); } M("hidden", num(100. * k / n, 0)); M("hiddenMax", num(quantile(h, 1), 0)); put("short notes limited by the background at 15 dB (%)", 100. * k / n, quantile(h, 0), quantile(h, 1), 0); }
+    for (auto& r : R) if (r.code == "PL1" || r.synth) {   // long calls, one value per call
+      string K = r.synth ? "S" : "P"; Vec f, a, b, e; int over = 0, over3 = 0, dn = 0, nb = 0, na = 0; for (auto& c : r.longs) { Open o = opening(c); if (o.i < 0) continue; over += o.rise > o.fall; over3 += o.rise > o.fall + 3; nb += o.i >= 50; na += (int)c.fr.size() - o.i >= 60; double u = pitchAt(c, o); if (u == u) { f.push_back(100 * (u - 1)); dn += u < .97; } double x = doubled(c, o.i - 20, o.i), y = doubled(c, o.i + 40, o.i + 60), z = doubled(c, o.i, o.i + 30); if (x == x) a.push_back(100 * x); if (z == z) b.push_back(100 * z); if (y == y) e.push_back(100 * y); }
+      auto [l1, h1] = boot1(f, false); auto [l2, h2] = boot1(e, true); auto [l3, h3] = boot1(a, true);
+      put(r.code + " pitch change after 0.4 s (%), " + std::to_string(f.size()) + " calls", med(f), l1, h1, 0); put(r.code + " doubled frames 0.4-0.6 s after (%), " + std::to_string(e.size()) + " calls", mean(e), l2, h2, 0); put(r.code + " doubled frames 0-0.3 s after (%), " + std::to_string(b.size()) + " calls", mean(b), NAN, NAN, 0); put(r.code + " doubled frames in the 0.2 s before (%), " + std::to_string(a.size()) + " calls", mean(a), l3, h3, 0);
+      M(K + "fall", num(-med(f), 0)); M(K + "fallCI", num(-h1, 0) + "--" + num(-l1, 0)); M(K + "fallN", std::to_string(f.size())); M(K + "fallDown", std::to_string(dn)); M(K + "dbl", num(mean(e), 0)); M(K + "dblCI", num(l2, 0) + "--" + num(h2, 0)); M(K + "dblN", std::to_string(e.size())); M(K + "dblSoon", num(mean(b), 0)); M(K + "dblPre", num(mean(a), 0)); M(K + "over", std::to_string(over)); M(K + "overThree", std::to_string(over3)); M(K + "endsA", std::to_string(nb)); M(K + "endsB", std::to_string(na));
+      if (!r.synth) for (double cut : {1500., 2200.}) { Params Q = P; Q.bright = cut; Rec u; u.use = r.use; u.seg = r.seg; analyse(u, X.at(r.code), fs, Q); int k = 0, n = 0; for (auto& c : u.longs) { Open o = opening(c); if (o.i >= 0) { n++; k += o.rise > o.fall; } } put(r.code + " calls in which the rise exceeds the fall, cut at " + num(cut, 0) + " Hz, of " + std::to_string(n), k, NAN, NAN, 0); M(cut < 1800 ? "overLow" : "overHigh", std::to_string(k)); }
+    }
+    {   // brightness of the synthetic long notes relative to PL1, medians aligned on the opening, before and in the 0.6 s after
+      auto al = [&](const Rec& r, int d) { Vec h; for (auto& c : r.longs) { Open o = opening(c); for (int j = o.i + d; o.i >= 0 && j < o.i + d + 2; j++) if (j >= 0 && j < (int)c.fr.size() && c.fr[j].high == c.fr[j].high) h.push_back(10 * std::log10(c.fr[j].high + 1e-6)); } return quantile(h, .5); };
+      const Rec *p1 = nullptr, *s0 = nullptr; for (auto& r : R) { if (r.code == "PL1") p1 = &r; if (r.synth) s0 = &r; } for (int w = 0; w < 2; w++) { Vec d; for (int k = w ? 0 : -50; k < (w ? 60 : 0); k += 2) d.push_back(al(*s0, k) - al(*p1, k)); M(w ? "brightB" : "brightA", num(med(d), 0)); put(string("synthetic minus PL1 above 1.8 kHz, ") + (w ? "after" : "before") + " the opening (dB)", med(d), quantile(d, 0), quantile(d, 1), 0); } }
+    // the same recordings with the pitch searched from 200 Hz (see check_pitch.cpp: not adopted)
+    pl << "recording,kind,n,periodic_400_pct,periodic_200_pct,f0_400_hz,f0_200_hz\n";
+    for (auto& r : R) { Params Q = P; Q.fLow = 200; Rec u; u.use = r.use; u.seg = r.seg; u.okS = r.okS; u.okL = r.okL; analyse(u, X.at(r.code), fs, Q); string row[2];
+      for (int w = 0; w < 2; w++) { auto &a = w ? r.longs : r.shorts, &b = w ? u.longs : u.shorts; auto f = [](auto& c) { return c.f0; }; if (a.size() < (w ? 2 : 5)) { row[w] = w ? "-- & --" : "-- & -- & -- & --"; continue; } Vec x = col(a, f), y = col(b, f); double px = 100. * x.size() / a.size(), py = 100. * y.size() / b.size();
+        pl << r.code << ',' << (w ? "long" : "short") << ',' << a.size() << ',' << num(px, 0) << ',' << num(py, 0) << ',' << num(med(x), 0) << ',' << num(med(y), 0) << '\n'; row[w] = (w ? "" : num(px, 0) + " & " + num(py, 0) + " & ") + num(med(x), 0) + " & " + num(med(y), 0); if (!w) { string k; for (char h : r.code) k += isdigit(h) ? string(1, "ABCDEFGHIJ"[h - '0']) : string(1, h); M("per" + k, num(py, 0)); M("low" + k, num(med(y), 0)); } }
+      if (r.synth) tP << "\\midrule\n"; tP << (r.synth ? string("Synthetic") : r.code + (r.taxon == "junglefowl" ? "$^{j}$" : "")) << " & " << row[0] << " & " << row[1] << " \\\\\n"; }
+    // notes found by the program but set aside before the check by ear, because of the column "use" of recordings.csv
+    sa << "recording,kind,n,duration_ms,peak_hz,share_600_1200\n"; Vec all, pkd; int ns = 0; for (auto& r : R) if (!r.synth) { Rec u; u.use = "SL"; u.seg = r.seg; analyse(u, X.at(r.code), fs, P);
+      for (int w = 0; w < 2; w++) if (r.use.find(w ? 'L' : 'S') == string::npos && !(w ? u.longs : u.shorts).empty()) { auto& v = w ? u.longs : u.shorts; double d = 1000 * med(col(v, [](auto& c) { return c.dur(); })), k = med(col(v, [](auto& c) { return c.peakHz; })), h = med(col(v, [](auto& c) { return c.share; })); sa << r.code << ',' << (w ? "long" : "short") << ',' << v.size() << ',' << num(d, 0) << ',' << num(k, 0) << ',' << num(h, 2) << '\n'; if (!w) { string K = r.code == "PL1" ? "P" : "U"; M("aside" + K + "n", std::to_string(v.size())); M("aside" + K + "dur", num(d, 0)); M("aside" + K + "pk", num(k, 0)); M("aside" + K + "sh", num(100 * h, 0)); if (v.size() >= 5) { all.push_back(d); pkd.push_back(k); ns += v.size(); } } }
+      if (r.use.find('S') != string::npos && r.shorts.size() >= 5) { all.push_back(med(durs(r))); ns += r.shorts.size(); if (r.taxon != "junglefowl") pkd.push_back(med(col(r.shorts, [](auto& c) { return c.peakHz; }))); } }
+    M("withDur", num(med(all), 0)); M("withDurR", num(quantile(all, 0), 0) + "--" + num(quantile(all, 1), 0)); M("withRec", std::to_string(all.size())); M("withN", std::to_string(ns)); M("withPk", num(quantile(pkd, 0), 0) + "--" + num(quantile(pkd, 1), 0)); put("duration with the short notes set aside (ms)", med(all), quantile(all, 0), quantile(all, 1), 0);
   }
   // Figure panels: name, source, start, length, window
   struct Pan { const char *name, *code; double t, len; int win; };

@@ -10,8 +10,9 @@ struct Params {
   double gap = 0.020;              // dips shorter than this do not end an event (s)
   double above = 6;                // ... but never closer than this to the background (dB)
   double fLow = 400, fHigh = 1500; // search range of the main fundamental (Hz)
+  double bright = 1800;            // the opening of a long note is sought in the share of energy above this (Hz)
 };
-struct Frame { double t, f0, clarity, sub, high; };   // sub: prominence of the f0/2 series (dB); high: energy share above 1.8 kHz
+struct Frame { double t, f0, clarity, sub, high; };   // sub: prominence of the f0/2 series (dB); high: energy share above P.bright
 struct Call { double t0, t1, snr, peakHz, medHz, share, f0, clarity; std::vector<Frame> fr; double dur() const { return t1 - t0; } };
 
 struct Analyser {
@@ -82,7 +83,7 @@ struct Analyser {
     for (double t = c.t0 + step / 2; t < c.t1; t += step) {
       auto [f, q] = pitch(t); Frame z{t, f, q, NAN, NAN};
       if (f > 0) { cl.push_back(q); if (q > 0.6) fs0.push_back(f); }
-      if (f > 0 && c.dur() > 0.15) { Vec p = frameSpectrum(x, std::lround(t * fs), 2048, NF); if (q > 0.6) z.sub = subharmonic(p, f); double h = 0, w = 0; for (size_t k = 0; k < p.size(); k++) { double u = hz(k), v = std::max(0.0, p[k] - bg[k]); if (u < 300 || u > 6000) continue; w += v; if (u > 1800) h += v; } z.high = h / (w + 1e-30); }
+      if (f > 0 && c.dur() > 0.15) { Vec p = frameSpectrum(x, std::lround(t * fs), 2048, NF); if (q > 0.6) z.sub = subharmonic(p, f); double h = 0, w = 0; for (size_t k = 0; k < p.size(); k++) { double u = hz(k), v = std::max(0.0, p[k] - bg[k]); if (u < 300 || u > 6000) continue; w += v; if (u > P.bright) h += v; } z.high = h / (w + 1e-30); }
       c.fr.push_back(z);
     }
     c.f0 = quantile(fs0, 0.5); c.clarity = quantile(cl, 0.5);
