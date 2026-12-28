@@ -47,7 +47,7 @@ pre { overflow-x: auto; background: var(--bg); border-radius: 8px; padding: .8re
 <div class="keys" id="types"></div>
 <div class="row"><button class="main" id="play">Play</button><button id="realb">Real hen</button><button id="stop">Stop</button></div>
 <div class="row"><button id="wav">Download WAV</button><button id="link">Copy link</button></div>
-<p class="soft" style="margin:1rem 0 0;font-size:.9rem">Real hens: recordings by Christoph Moning, Freising, Germany (<a href="https://www.inaturalist.org/observations/65801453">1</a>, <a href="https://www.inaturalist.org/observations/66788695">2</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>, cut and high-pass filtered.</p>
+<p class="soft" style="margin:1rem 0 0;font-size:.9rem">Real hens: clucks and cackle recorded by <a href="https://www.inaturalist.org/observations/66788695">Christoph Moning</a>, Freising, Germany (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>), clucking by <a href="https://www.inaturalist.org/observations/336201886">damienxw</a>, Honolulu, USA (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>). Cut and high-pass filtered.</p>
 </section>
 <section>
 <h2>Settings</h2>
@@ -62,15 +62,15 @@ pre { overflow-x: auto; background: var(--bg); border-radius: 8px; padding: .8re
 
 <section style="margin-top:1.2rem">
 <h2>Use it in your own project</h2>
-<p>The synthesiser is one JavaScript file without dependencies. It returns the samples of a call at 32 kHz.</p>
+<p>The synthesiser is <a href="https://github.com/ymajoros/hen-calls/tree/main/synth">three small JavaScript files</a> (<code>hencall3.js</code>, <code>hencall2.js</code>, <code>henphys.js</code>) without dependencies. It returns the samples of a call at 32 kHz.</p>
 <pre><code id="code"></code></pre>
-<p class="soft">This is the second version of the synthesiser. The <a href="https://ymajoros.github.io/hen-calls/article.pdf">article</a> describes the recordings and the first version. Code and data: <a href="https://github.com/ymajoros/hen-calls">github.com/ymajoros/hen-calls</a>. Free to use and modify (MIT licence); the sounds you make are yours.</p>
+<p class="soft">This is the third version of the synthesiser: its clucks come from an experimental physical model, its long note from a signal-based one. The <a href="https://ymajoros.github.io/hen-calls/article.pdf">article</a> describes the recordings and the first version. Code and data: <a href="https://github.com/ymajoros/hen-calls">github.com/ymajoros/hen-calls</a>. Free to use and modify (MIT licence); the sounds you make are yours.</p>
 </section>
 </main>
 <script type="module">
 /*SYNTH*/
 const $ = (id) => document.getElementById(id);
-const TYPES = { clucks: ["Clucks", "one at a time"], series: ["Clucking", "about five notes per second"], cackle: ["Cackle", "short notes, then a long one"] };
+const TYPES = { clucks: ["Clucks", "a few, close together"], series: ["Clucking", "about five notes per second"], cackle: ["Cackle", "short notes, then a long one"] };
 const REAL = /*REAL*/;   // MP3 extracts of open recordings, for comparison only
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LIMITS = { hen: [1, 60], d: [0.2, 0.7], hoarse: [-1, 1], room: [0, 1], seed: [0, 1e9] }, state = { type: "series", hen: 7, d: 0.4, room: 0.5, hoarse: -1, seed: 1 };
@@ -80,7 +80,7 @@ for (const [k, v] of new URLSearchParams(location.hash.slice(1))) { if (k === "t
 if (location.hash.length > 1) $("fresh").checked = false;
 
 let last = null, shown = null, ctx = null, gain = null, node = null, turn = 0;
-const compute = () => hencall2({ type: state.type, seed: state.seed, hen: state.hen, d: state.d, room: state.room, ...(state.hoarse < 0 ? {} : { hoarse: state.hoarse }) });   // hoarse -1: as the bird is
+const compute = () => hencall3({ type: state.type, seed: state.seed, hen: state.hen, d: state.d, room: state.room, ...(state.hoarse < 0 ? {} : { hoarse: state.hoarse }) });   // hoarse -1: as the bird is
 function sound(x) {
   shown = x; draw(x);
   if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } gain.gain.value = ($("vol").value / 100) ** 2;
@@ -90,7 +90,7 @@ const wake = () => { stop(); ctx ??= new AudioContext(); ctx.resume(); };
 function play() { wake(); if ($("fresh").checked) state.seed = Math.floor(Math.random() * 1e6); last = compute(); sound(last); show(); }
 async function playReal() {
   wake(); const mine = turn, type = state.type;
-  try { const bytes = Uint8Array.from(atob(REAL[type]), (c) => c.charCodeAt(0)), b = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(bytes.buffer); if (mine !== turn) return; sound(b.getChannelData(0)); $("info").textContent = `Real hen, ${b.duration.toFixed(2)} s. Recording by Christoph Moning, CC BY.`; } catch { $("info").textContent = "This browser could not play the recording."; }
+  try { const bytes = Uint8Array.from(atob(REAL[type]), (c) => c.charCodeAt(0)), b = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(bytes.buffer); if (mine !== turn) return; sound(b.getChannelData(0)); $("info").textContent = `Real hen, ${b.duration.toFixed(2)} s. Recording by ${type === "series" ? "damienxw, CC0" : "Christoph Moning, CC BY"}.`; } catch { $("info").textContent = "This browser could not play the recording."; }
 }
 const stop = () => { turn++; try { node?.stop(); } catch {} node = null; };
 
@@ -113,7 +113,7 @@ function show() {
   const long = state.type === "cackle"; $("df").classList.toggle("off", !long); $("d").disabled = !long;
   for (const b of $("types").children) b.setAttribute("aria-pressed", b.dataset.type === state.type);
   if (last) $("info").textContent = `Synthetic: ${TYPES[state.type][0].toLowerCase()}, ${(last.length / HZ).toFixed(2)} s. Stronger marks are louder.`;
-  const { type, hen, d, room, seed } = state, h = state.hoarse < 0 ? "" : ` hoarse: ${state.hoarse},`; $("code").textContent = `import { hencall2, HZ } from "./hencall2.js";\n\nconst samples = hencall2({ type: "${type}", hen: ${hen}, d: ${d}, room: ${room},${h} seed: ${seed} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
+  const { type, hen, d, room, seed } = state, h = state.hoarse < 0 ? "" : ` hoarse: ${state.hoarse},`; $("code").textContent = `import { hencall3, HZ } from "./hencall3.js";\n\nconst samples = hencall3({ type: "${type}", hen: ${hen}, d: ${d}, room: ${room},${h} seed: ${seed} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
 }
 for (const [k, [name, hint]] of Object.entries(TYPES)) { const b = document.createElement("button"); b.dataset.type = k; b.innerHTML = `${name}<small>${hint}</small>`; b.onclick = () => { state.type = k; play(); }; $("types").append(b); }
 for (const k of ["hen", "d", "room", "hoarse"]) { $(k).oninput = () => { state[k] = +$(k).value; show(); }; $(k).onchange = () => { state[k] = +$(k).value; play(); }; }

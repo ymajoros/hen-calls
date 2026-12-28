@@ -62,7 +62,7 @@ export function physNote(dur, hen, gesture, r, P = PHYS) {
 }
 
 /// Voice for the phrase builder of hencall2.js: the gestures (pressure, tension, gape) of a long note and of a cluck.
-const makeVoice = (P) => function voice(kind, hen, { hz, d = 0.4, strength = 1, soft = 0 } = {}, r) {
+export const makeVoice = (P) => function voice(kind, hen, { hz, d = 0.4, strength = 1, soft = 0 } = {}, r) {
   const wobble = ou(r, 0.008, 1 / HZ), flutter = ou(r, 0.012, 1 / HZ);
   if (kind === "gawk") {
     const f0 = (hz ?? hen.gawkHz) * (1 + 0.02 * gauss(r)), at = 0.008 + 0.01 * r(), rel = 0.03 + 0.03 * r(), p0 = P.gawkPressure * (0.8 + 0.4 * r()), drift = 0.02 * gauss(r), bright = clip(hen.bright + 0.12 * gauss(r)), sag = 0.2 + 0.25 * r();
@@ -76,7 +76,7 @@ const makeVoice = (P) => function voice(kind, hen, { hz, d = 0.4, strength = 1, 
   // the membranes start only some way up the pressure rise: drop the silent lead, so that the note sounds at the time the phrase asks for
   let m = 0, k0 = 0; for (const v of y) m = Math.max(m, Math.abs(v)); while (k0 < y.length - 1 && Math.abs(y[k0]) < 0.03 * m) k0++; return y.subarray(Math.max(0, k0 - Math.round(0.004 * HZ)));
 };
-const CLUCK = { ...PHYS, ...{ reflClosed: 0.5181,  reflOpen: 0.4729,  wallLoss: 0,  damping: 0.04,  saturation: 27.14,  hit: 45.91,  asymmetry: 0.8165,  coupling: 0.02409,  hardening: 0.03392,  backPressure: 0.2678,  turbulence: 0.3814,  beak: 0.02,  beakOpen: 0.3627,  cluckPressure: 2474,  gawkPressure: 2716,  cluckTension: 1.086,  gawkTension: 0.9014,  cluckWobble: 0.03015,  gawkWobble: 0.009864,  flutter: 0.1642,  pitchWithPressure: 0.1104,  cluckRise: 0.02009,  cluckFall: 0.02038,  cluckLength: 0.1102}, ...{ cluckPressure: 1400,  cluckTension: 1.135,  cluckWobble: 0.03914,  cluckRise: 0.06706,  cluckLength: 0.1458,  cluckGape: 0.3256,  flutter: 0.07517,  pitchWithPressure: 0.007795} };
+export const CLUCK = { ...PHYS, ...{ reflClosed: 0.5181,  reflOpen: 0.4729,  wallLoss: 0,  damping: 0.04,  saturation: 27.14,  hit: 45.91,  asymmetry: 0.8165,  coupling: 0.02409,  hardening: 0.03392,  backPressure: 0.2678,  turbulence: 0.3814,  beak: 0.02,  beakOpen: 0.3627,  cluckPressure: 2474,  gawkPressure: 2716,  cluckTension: 1.086,  gawkTension: 0.9014,  cluckWobble: 0.03015,  gawkWobble: 0.009864,  flutter: 0.1642,  pitchWithPressure: 0.1104,  cluckRise: 0.02009,  cluckFall: 0.02038,  cluckLength: 0.1102}, ...{ cluckPressure: 1400,  cluckTension: 1.135,  cluckWobble: 0.03914,  cluckRise: 0.06706,  cluckLength: 0.1458,  cluckGape: 0.3256,  flutter: 0.07517,  pitchWithPressure: 0.007795} };
 const LONG = { ...PHYS, ...{ reflClosed: 0.9257,  reflOpen: 0.7394,  wallLoss: 0.4063,  damping: 0.08091,  saturation: 12,  hit: 47.02,  asymmetry: 0.9107,  coupling: 0.004,  hardening: 0.1884,  backPressure: 0.6764,  turbulence: 0.04601,  beak: 0.02,  beakOpen: 0.3168,  cluckPressure: 2017,  gawkPressure: 1878,  cluckTension: 0.9922,  gawkTension: 0.9869,  cluckWobble: 0.01064,  gawkWobble: 0.01559,  flutter: 0.04364,  pitchWithPressure: 0.2105,  cluckRise: 0.007664,  cluckFall: 0.006077,  cluckLength: 0.06496} };
 
 /// Anatomy: pressure, tension, unequal (difference between the membranes), beak: relative to the fitted values. gap, trachea: mm. d (long push of air), tempo: s.

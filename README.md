@@ -2,7 +2,7 @@
 
 Acoustic measurements of clucks and long calls in open recordings of domestic chickens and red junglefowl, and a small synthesiser of these calls.
 
-> **Work in progress: this is not the final version.** The recordings have been checked by ear by one listener only so far, so the measurements may change. The synthesiser is being reworked: the page has a second version, which the article does not describe yet.
+> **Work in progress: this is not the final version.** The recordings have been checked by ear by one listener only so far, so the measurements may change. The synthesiser is being reworked: the page has a third version, which the article does not describe yet.
 
 Not peer reviewed. The article is [article.pdf](https://ymajoros.github.io/hen-calls/article.pdf).
 
@@ -10,16 +10,16 @@ Not peer reviewed. The article is [article.pdf](https://ymajoros.github.io/hen-c
 
 **[Play it in your browser](https://ymajoros.github.io/hen-calls/)**: single clucks, clucking and cackle, 60 different hens, a real hen to compare with, spectrogram, WAV download, and links that give back the same sound. The page is the single file [index.html](index.html), which also works offline once downloaded.
 
-`synth/hencall2.js` is one JavaScript file without dependencies or recorded sound. To write a call to a WAV file (Node.js 18 or later):
+`synth/hencall3.js`, with the two files it uses (`hencall2.js`, `henphys.js`), has no dependencies and contains no recorded sound. To write a call to a WAV file (Node.js 18 or later):
 
 ```
-node synth/render-call2.mjs clucks.wav type=series hen=7
-node synth/render-call2.mjs cackle.wav type=cackle hen=12 seed=3
+node synth/render-call3.mjs clucks.wav type=series hen=7
+node synth/render-call3.mjs cackle.wav type=cackle hen=12 seed=3
 ```
 
 | Option | Meaning |
 |---|---|
-| `type` | `clucks` (one at a time), `series` (clucking), `cackle` |
+| `type` | `clucks` (a few, close together), `series` (clucking), `cackle` |
 | `hen` | which bird: size, pitch, hoarseness and tempo |
 | `seed` | same seed, same sound |
 | `d` | length of the long note of the cackle (s) |
@@ -27,19 +27,19 @@ node synth/render-call2.mjs cackle.wav type=cackle hen=12 seed=3
 | `room` | 0 to 1: reflections of a small room |
 
 ```js
-import { hencall2, HZ } from "./synth/hencall2.js";
-const samples = hencall2({ type: "cackle", hen: 7, seed: 1 });   // 32 kHz
+import { hencall3, HZ } from "./synth/hencall3.js";
+const samples = hencall3({ type: "cackle", hen: 7, seed: 1 });   // 32 kHz
 ```
 
-This is the second version. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. It has not been tested by listeners yet. The article (sections 6 and 7) still describes and measures the first version, `synth/hencall.js`.
+This is the third version. Its clucks come from the physical model described below and its long note from the signal-based second version (`synth/hencall2.js`); the combination was chosen by ear, by one listener. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. It has not been tested in a listening experiment. The article (sections 6 and 7) still describes and measures the first version, `synth/hencall.js`.
 
 ### The henograph
 
 **[Open the henograph](https://ymajoros.github.io/hen-calls/henograph.html)** (in English, with a button for French): a simulated hen seen from outside and from inside. Eight sliders set the organs that make the sound (air sacs, membranes of the syrinx, trachea, beak, breathing), and the drawing and the voice change together.
 
-It uses `synth/henphys.js`, an experimental physical model, and not the synthesiser above. The role of the organs comes from the literature; the values of the settings are assumptions fitted to recordings, clucks and the long note need two different settings, and no listener has tested them yet. The article does not describe this model.
+It uses `synth/henphys.js`, an experimental physical model. The synthesiser above takes only its clucks from it. The role of the organs comes from the literature; the values of the settings are assumptions fitted to recordings, clucks and the long note need two different settings, and no listener has tested them yet. The article does not describe this model.
 
-To change the pages, edit `web/page.html` or `web/henograph.html` and run `make index.html`. The real hens of the page (`web/real/`) are cut from two recordings by Christoph Moning (iNaturalist [65801453](https://www.inaturalist.org/observations/65801453) and [66788695](https://www.inaturalist.org/observations/66788695), CC BY), high-pass filtered at 300 Hz.
+To change the pages, edit `web/page.html` or `web/henograph.html` and run `make index.html`. The real hens of the page (`web/real/`) are cut from a recording by Christoph Moning (clucks and cackle; iNaturalist [66788695](https://www.inaturalist.org/observations/66788695), CC BY) and one by damienxw (clucking; iNaturalist [336201886](https://www.inaturalist.org/observations/336201886), CC0), high-pass filtered at 250 Hz.
 
 ## Reproducing the article
 

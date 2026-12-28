@@ -11,6 +11,8 @@
 //     n         number of clucks; d: duration of the gawk (s)
 //     room      0..1 amount of small-room reflections (default 0.5; 0 = dry)
 //     ambience  level of the faint background noise re peak, in dB (default -52; -Infinity = none)
+//     gawkStyle "half" (default), "edges", "both", "plain", "smooth": roughness of the long note, see gawk()
+//     pause     [least, random part] of the extra pause between separate clucks (s); gawkLevel: level of the long note
 //     voice     optional replacement note generator: (kind, hen, opts, rnd) -> Float32Array
 //
 // All constants marked [ESC] were set from measurements of well-identified hen clips (ESC-50 class "hen", used for
@@ -91,26 +93,32 @@ export function cluck(hen, { hz = hen.cluckHz, strength = 1, soft = 0 } = {}, r 
 /// nearly level pitch (within 1-3 %) with small glides at both ends; level wanders by a few dB; in hoarse birds the sound switches
 /// in and out of period doubling. Longer notes (d > 0.7 s) follow what the study measured in recording PL1 (3.ogg): a pure start,
 /// then an opening with a pitch fall of about 20 % over 0.4 s and doubling that grows only after about 0.4 s.
-export function gawk(hen, { hz = hen.gawkHz, d = 0.3, strength = 1 } = {}, r = Math.random) {
+/// style: how the note departs from a pure tone without breath noise. "half" = lines at half the spacing (period doubling) through most of
+/// the note, as in DE1, DE2 and 3-164216-A; "edges" = irregular cycles in the first 40 ms and the last 60-90 ms, clean middle; "both"; "plain" = neither; "smooth" = no period doubling at all, a clear voice and little breath noise.
+export function gawk(hen, { hz = hen.gawkHz, d = 0.3, strength = 1, style = "both" } = {}, r = Math.random) {
+  const half = style === "half" || style === "both" ? 1 : 0, edges = style === "edges" || style === "both" ? 1 : 0;
   const n = Math.round((d + 0.04) * HZ), long = smooth((d - 0.6) / 0.3), f0 = hz * (1 + 0.02 * gauss(r)), at = 0.006 + 0.008 * r() + 0.03 * long, rel = 0.022 + 0.02 * r() + 0.05 * long, last = 0.05 + 0.04 * r(), startGlide = 0.1 * gauss(r), endFall = 0.03 + 0.05 * r(), sag = 0.2 + 0.25 * r(), drift = 0.012 * gauss(r), arch = 0.02 * gauss(r);
-  const openAt = long ? d * (0.25 + 0.25 * r()) : 0, fall = long * (0.15 + 0.1 * r()), slow = wander(r, 0.035), hoarse = clip(hen.hoarse + 0.08 * gauss(r)), bright = clip(hen.bright + 0.12 * gauss(r)), harsh = long ? 0 : smooth((hoarse - 0.68) / 0.2);   // [ESC] some gawks are harsh throughout: periodicity barely measurable (clarity 0.3-0.6)
+  const openAt = long * d * (0.25 + 0.25 * r()), fall = long * (0.15 + 0.1 * r()), slow = wander(r, 0.035), hoarse = style === "smooth" ? 0 * gauss(r) : clip(hen.hoarse + 0.08 * gauss(r)), bright = clip(hen.bright + 0.12 * gauss(r)), harsh = (1 - long) * smooth((hoarse - 0.68) / 0.2);   // [ESC] some gawks are harsh throughout: periodicity barely measurable (clarity 0.3-0.6)
   // period doubling comes in episodes; [ESC] seen as lines between the harmonics that come and go within one note
-  const ep = []; for (let t = (long ? openAt + 0.35 : 0.03) + 0.25 * r(); t < d; t += 0.08 + 0.25 * r()) { if (r() < 0.3 + 0.6 * hoarse) ep.push([t, t + 0.04 + 0.12 * r() + long * 0.3, 0.22 + 0.3 * r() + 0.3 * hoarse]); }
-  if (!long && r() < 0.1 + 0.6 * hoarse) ep.push([0.02 + 0.1 * r(), d, 0.35 + 0.4 * r()]);   // [open] in DE2 the doubling lasts the whole note
+  const ep = []; for (let t = 0.03 + long * (openAt + 0.32) + 0.25 * r(); t < d; t += 0.08 + 0.25 * r()) { if (r() < 0.3 + 0.6 * hoarse) ep.push([t, t + 0.04 + 0.12 * r() + long * 0.3, 0.22 + 0.3 * r() + 0.3 * hoarse]); }
+  if (r() < (1 - long) * (0.1 + 0.6 * hoarse + 0.7 * half)) ep.push([0.015 + 0.06 * r(), d, 0.28 + 0.3 * r() + 0.2 * hoarse]);   // [open] in DE2 the doubling lasts the whole note
   if (r() < 0.4) ep.push([d - last * (0.5 + 0.5 * r()), d + 0.05, 0.25 + 0.35 * r()]);   // [ESC][open] the last 60 ms are less regular than the body (clarity 0.95 -> 0.87)
+  if (edges) { ep.push([-1, 0.025 + 0.03 * r(), 0.35 + 0.35 * r()]); ep.push([d - last * (0.6 + 0.4 * r()), d + 0.05, 0.35 + 0.35 * r()]); }
+  if (style === "smooth") ep.length = 0;
+  const rough = (t) => edges * (1 - long) * (Math.exp(-t / 0.025) + ending(t));
   const alt = (t) => { let a = 0; for (const [u, v, w] of ep) a = Math.max(a, w * smooth((t - u) / 0.012) * smooth((v - t) / 0.012)); return a; };
   const lv = new Float32Array(n); { let v = 0; for (let k = 0; k < n; k++) { if (k % 32 === 0) v = slow(32 / HZ); lv[k] = v; } }
   // The end. [ESC][open] The note does not fade as a steady tone: it weakens a little over its second half, then all harmonics stop together within
   // 20-40 ms; what is heard after that is the room. The pitch sags slightly over the last 50-90 ms and never rises there (assumption: pressure falling).
-  const ending = (t) => smooth((t - (d - last)) / last), env = (t) => smooth(t / at) ** 1.5 * smooth((d - t) / rel) ** 1.3 * (0.8 + 0.2 * smooth(t / (0.6 * d))) * (1 - sag * smooth((t - 0.5 * d) / (0.5 * d))) * Math.exp(0.42 * lv[Math.min(n - 1, Math.round(t * HZ))] * (1 - 0.7 * ending(t)));
-  const opening = (t) => (long ? smooth((t - openAt) / 0.05) : 1);
+  const ending = (t) => smooth((t - (d - last)) / last), env = (t) => smooth(t / at) ** 1.5 * smooth((d - t) / rel) ** 1.3 * (0.8 + 0.2 * smooth(t / (0.6 * d))) * (1 - sag * smooth((t - 0.5 * d) / (0.5 * d))) * Math.exp((0.42 + 0.14 * half) * lv[Math.min(n - 1, Math.round(t * HZ))] * (1 - 0.7 * ending(t)));
+  const opening = (t) => 1 - long * (1 - smooth((t - openAt) / 0.05));
   const src = voiceSource(n, r, {
-    hz: (t) => f0 * (1 + startGlide * Math.exp(-t / 0.02) + - endFall * ending(t) + drift * (t / d - 0.5) + arch * (1 - (2 * t / d - 1) ** 2) - fall * smooth((t - openAt) / 0.4) * (long ? 1 : 0) + 0.008 * lv[Math.min(n - 1, Math.round(t * HZ))]),
+    hz: (t) => f0 * (1 + startGlide * Math.exp(-t / 0.02) + - endFall * ending(t) + drift * (t / d - 0.5) + arch * (1 - (2 * t / d - 1) ** 2) - fall * smooth((t - openAt) / 0.4) + 0.008 * lv[Math.min(n - 1, Math.round(t * HZ))]),
     level: (t) => strength * env(t), open: (t) => 0.78 - (0.22 + 0.3 * bright) * opening(t),
-    alt, noise: (t) => (0.085 + 0.3 * hoarse * hoarse + 0.12 * harsh) * (1 + 5 * Math.exp(-t / 0.02)) * (0.3 + 0.7 * opening(t)),
-    jit: (t) => 0.003 + 0.009 * hoarse + 0.03 * harsh + 0.05 * Math.exp(-t / 0.012) + 0.006 * ending(t), shim: (t) => 0.05 + 0.1 * hoarse + 0.5 * harsh + 0.12 * ending(t), wob: (t) => 0.007 + 0.004 * hoarse + 0.05 * harsh + 0.04 * Math.exp(-t / 0.02) + 0.012 * ending(t),
+    alt, noise: (t) => ((style === "smooth" ? 0.03 : 0.085) + 0.3 * hoarse * hoarse + 0.12 * harsh) * (1 + 5 * Math.exp(-t / 0.02)) * (0.3 + 0.7 * opening(t)),
+    jit: (t) => 0.003 + 0.009 * hoarse + 0.03 * harsh + 0.05 * Math.exp(-t / 0.012) + 0.006 * ending(t) + 0.018 * rough(t), shim: (t) => 0.05 + 0.1 * hoarse + 0.5 * harsh + 0.12 * ending(t) + 0.3 * rough(t), wob: (t) => 0.007 + 0.004 * hoarse + 0.05 * harsh + 0.04 * Math.exp(-t / 0.02) + 0.012 * ending(t) + 0.03 * rough(t),
   });
-  return tract(src, hen, (t) => clip((0.45 + 0.55 * bright) * opening(t) + (long ? 0.04 : 0)), r, long ? -12 : -6.5 + 6 * bright, 0.34);
+  return tract(src, hen, (t) => clip((0.45 + 0.55 * bright) * opening(t) + 0.04 * long), r, -12 * long + (1 - long) * (-6.5 + 6 * bright), 0.34);
 }
 
 /// Small room or yard: a few early reflections and a short diffuse tail. [ESC] 80 ms after a cluck the level is 25-30 dB below
@@ -126,19 +134,19 @@ export function room(x, amount = 0.5, seed = 1) {
 }
 
 /// Phrase builder. Timing, loudness and pitch of successive notes wander together instead of being drawn independently.
-export function hencall2({ type = "cackle", seed = 1, hen, n, d, room: amount = 0.5, ambience = -60, hoarse, voice } = {}) {
-  const r = seeded(seed), H0 = typeof hen === "object" ? hen : makeHen(hen ?? seed), H = hoarse === undefined ? H0 : { ...H0, hoarse: clip(+hoarse) }, note = voice ?? ((kind, h, o, rr) => (kind === "gawk" ? gawk(h, o, rr) : cluck(h, o, rr)));
+export function hencall2({ type = "cackle", seed = 1, hen, n, d, room: amount = 0.5, ambience = -60, hoarse, gawkStyle = "half", pause = [0.35, 0.25], gawkLevel = 1, voice } = {}) {
+  const r = seeded(seed), H0 = typeof hen === "object" ? hen : makeHen(hen ?? seed), H = hoarse === undefined ? H0 : { ...H0, hoarse: clip(+hoarse) }, note = voice ?? ((kind, h, o, rr) => (kind === "gawk" ? gawk(h, { ...o, style: gawkStyle }, rr) : cluck(h, o, rr)));
   if (type === "cluck" || type === "gawk") return note(type, H, { d: d ?? 0.3 }, r);
   const parts = []; let t = 0.06;
   const bout = (count, { gap = H.tempo, cv = 0.17, crescendo = 0 }) => { const mood = wander(r, 3), pitch = wander(r, 2); let g = gap * (1 + 0.05 * gauss(r));
     for (let k = 0; k < count; k++) { const x = count > 1 ? k / (count - 1) : 1, m = mood(1), p = pitch(1), strength = clip(0.75 + 0.12 * m + 0.17 * gauss(r) + crescendo * (x - 0.6), 0.35, 1.4);   // [ESC] level steps of 2-3 dB between neighbours
       parts.push([t, note("cluck", H, { hz: H.cluckHz * 2 ** ((0.45 * p + 0.5 * gauss(r) + crescendo * 1.2 * x) / 12), strength, soft: clip(0.3 - 0.3 * m) }, r), dB(-11 + 20 * Math.log10(strength))]);   // [ESC] pitch steps about 0.6 semitone
       g = clip(g * Math.exp(0.04 * gauss(r)), 0.85 * gap, 1.2 * gap); t += clip(lognorm(r, 0.95 * g, cv), 0.11, 0.6) * (r() < 0.05 ? 1.8 : 1); } };   // [ESC] interval CV 0.33, with occasional skipped beats
-  if (type === "clucks") for (let k = 0; k < (n ?? 6); k++) { bout(1, {}); t += 0.35 + 0.25 * r(); }
+  if (type === "clucks") for (let k = 0; k < (n ?? 6); k++) { bout(1, {}); t += pause[0] + pause[1] * r(); }
   else if (type === "series") bout(n ?? 14, {});
   else for (let rep = 0; rep < 2; rep++) {   // [ESC] 2-5 clucks growing louder, the last one about 0.11 s before the gawk, which is 9-14 dB louder
     bout(n ?? 3 + Math.floor(3 * r()), { crescendo: 0.35, cv: 0.15 }); t -= H.tempo * (0.35 + 0.2 * r());
-    const g = note("gawk", H, { d: (d ?? 0.4) * (0.7 + 0.6 * r()), strength: 1 }, r); parts.push([t, g, 1]); t += g.length / HZ + 0.1 + 0.25 * r();
+    const g = note("gawk", H, { d: (d ?? 0.4) * (0.7 + 0.6 * r()), strength: 1 }, r); parts.push([t, g, gawkLevel]); t += g.length / HZ + 0.1 + 0.25 * r();   // [ESC][open] gawk 8.5-19 dB above its clucks
     if (rep === 0) { bout(1 + Math.floor(3 * r()), { cv: 0.25 }); t += 0.15 * r(); }
   }
   const len = Math.max(...parts.map(([a, s]) => Math.round(a * HZ) + s.length)) + Math.round(0.08 * HZ), dry = new Float32Array(len);
