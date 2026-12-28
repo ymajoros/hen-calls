@@ -3,7 +3,7 @@
 CXX ?= g++
 CXXFLAGS ?= -O2 -std=c++17 -Wall
 TECTONIC ?= tectonic
-all: article.pdf index.html
+all: article.pdf index.html henograph.html
 build/%: src/%.cpp src/calls.hpp src/dsp.hpp ; @mkdir -p build && $(CXX) $(CXXFLAGS) -o $@ $<
 build/wav/done: ; sh src/decode.sh && touch $@
 build/wav/synthetic_truth.csv: src/render.mjs synth/hencall.js build/wav/done ; node src/render.mjs synth/hencall.js build/wav
@@ -15,5 +15,5 @@ crow: build/crow_check ; sh src/crow_check.sh $(ESC50)
 analysis: results/numbers.tex
 results/table_credits.tex: src/credits.py data/screening.csv data/recordings.csv ; @mkdir -p results && python3 src/credits.py
 article.pdf: results/table_credits.tex article.tex references.bib results/numbers.tex ; $(TECTONIC) article.tex
-index.html: web/page.html web/build.mjs synth/hencall2.js ; node web/build.mjs
+index.html henograph.html: web/page.html web/henograph.html web/henograph.js web/build.mjs synth/hencall2.js synth/henphys.js ; node web/build.mjs
 .PHONY: all analysis crow

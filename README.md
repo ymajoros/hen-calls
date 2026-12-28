@@ -33,7 +33,13 @@ const samples = hencall2({ type: "cackle", hen: 7, seed: 1 });   // 32 kHz
 
 This is the second version. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. It has not been tested by listeners yet. The article (sections 6 and 7) still describes and measures the first version, `synth/hencall.js`.
 
-To change the page, edit `web/page.html` and run `make index.html`. The real hens of the page (`web/real/`) are cut from two recordings by Christoph Moning (iNaturalist [65801453](https://www.inaturalist.org/observations/65801453) and [66788695](https://www.inaturalist.org/observations/66788695), CC BY), high-pass filtered at 300 Hz.
+### The henograph
+
+**[Open the henograph](https://ymajoros.github.io/hen-calls/henograph.html)** (in English, with a button for French): a simulated hen seen from outside and from inside. Eight sliders set the organs that make the sound (air sacs, membranes of the syrinx, trachea, beak, breathing), and the drawing and the voice change together.
+
+It uses `synth/henphys.js`, an experimental physical model, and not the synthesiser above. The role of the organs comes from the literature; the values of the settings are assumptions fitted to recordings, clucks and the long note need two different settings, and no listener has tested them yet. The article does not describe this model.
+
+To change the pages, edit `web/page.html` or `web/henograph.html` and run `make index.html`. The real hens of the page (`web/real/`) are cut from two recordings by Christoph Moning (iNaturalist [65801453](https://www.inaturalist.org/observations/65801453) and [66788695](https://www.inaturalist.org/observations/66788695), CC BY), high-pass filtered at 300 Hz.
 
 ## Reproducing the article
 
@@ -60,6 +66,6 @@ The crowing rules (`src/crow.hpp`) are checked separately, on the rooster and he
 
 ## Licences
 
-- **Code** (`src/`, `synth/`, `web/`, `index.html`, `Makefile`): MIT, see [LICENSE](LICENSE). Sounds you make with the synthesiser are yours to use freely.
+- **Code** (`src/`, `synth/`, `web/`, `index.html`, `henograph.html`, `Makefile`): MIT, see [LICENSE](LICENSE). Sounds you make with the synthesiser are yours to use freely.
 - **Article, figures, tables and data** (`article.*`, `references.bib`, `figures/`, `results/`, `data/`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), Yannick Majoros.
 - **Recordings** (`recordings/`): not covered by the two licences above. They belong to their authors and keep their own licences (public domain, CC0, CC BY, CC BY-SA 3.0). Authors, links and licences are in `data/screening.csv` and in Table 3 of the article. `3.ogg` ("Voice of Poland chicken", Nokia ST) is under CC BY-SA 3.0; the figure panels made from it (`figures/long_PL1a.png`, `figures/long_PL1b.png`) are shared under CC BY-SA 4.0.

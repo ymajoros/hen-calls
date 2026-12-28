@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Henograph</title>
+<meta name="description" content="A simulated hen seen from outside and from inside: set the organs that make her voice, and hear the clucks and cackle change.">
+<style>
+:root { color-scheme: light dark; --bg: #edf0ec; --card: #fbfcfa; --ink: #18211c; --soft: #56625b; --line: #cbd3cc; --comb: #b92d25; --on: #fff; --paper: #fff; --trace: 24,33,28; }
+@media (prefers-color-scheme: dark) { :root { --bg: #141a17; --card: #1d2521; --ink: #e8eee9; --soft: #a3b0a8; --line: #38443d; --comb: #e2574c; --on: #1a0a08; --paper: #101512; --trace: 232,238,233; } }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Avenir Next", Avenir, "Segoe UI", Roboto, "Noto Sans", sans-serif; overflow-x: clip; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); line-height: 1.1; margin: 0; letter-spacing: -.02em; } h2 { font-size: 1.05rem; margin: 1.2rem 0 .6rem; }
+p { margin: 0 0 1rem; max-width: 44rem; } a { color: inherit; text-decoration-color: var(--comb); text-underline-offset: .2em; }
+.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .6rem; } .note { border: 2px solid currentColor; border-radius: 8px; padding: .6rem .8rem; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+#po, #ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.4rem; align-items: start; } #ps { gap: .8rem 1.4rem; }
+figure { margin: 0; } figcaption, small, .soft { color: var(--soft); font-size: .88rem; line-height: 1.4; } figcaption { margin-top: .35rem; } #po svg { display: block; width: 100%; border-radius: 8px; }
+#ps label { font-weight: 600; display: flex; justify-content: space-between; gap: .6rem; line-height: 1.3; } #ps output { flex: none; font-weight: 400; font-variant-numeric: tabular-nums; } #ps small { display: block; } input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--comb); }
+button { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: .55rem .75rem; min-height: 44px; cursor: pointer; } button:hover { border-color: var(--comb); } :focus-visible { outline: 3px solid var(--comb); outline-offset: 2px; }
+#pb { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; } #pb button { font-weight: 600; } #pb .syn { border-color: var(--comb); } [aria-pressed=true] { background: var(--comb); color: var(--on); border-color: var(--comb); }
+#fl { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .5rem; } #fl button { padding-inline: .3rem; } .ph { display: none; } #src { padding-left: 1.2rem; }
+/* phones: the drawings stay in view while the sliders scroll */
+@media (max-width: 700px), (max-height: 500px) {
+.ph { display: block; margin: .6rem 0 0; font-size: .88rem; } #ps { grid-template-columns: minmax(0, 1fr); gap: .5rem; } input[type=range] { height: 36px; }
+#po { position: sticky; top: 0; z-index: 2; background: var(--card); margin: 0 -1rem; padding: .5rem 1rem; border-bottom: 2px solid var(--line); grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: clamp(130px, 27svh, 200px) 62px; gap: .4rem; }
+#po figcaption { display: none; } #po figure { cursor: pointer; height: 100%; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); grid-row: 2; } #po figure.big { grid-column: 1 / 3; grid-row: 1; cursor: default; border-color: transparent; } #po figure > div, #po svg { height: 100%; } #po svg { border-radius: 0; }
+#pb { grid-column: 3; grid-row: 1; align-self: stretch; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: .3rem; } #pb button { min-height: 0; padding: 0 .3rem; font-size: .82rem; line-height: 1.1; } }
+@media (max-height: 500px) and (min-width: 560px) { #tune { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; } #po { margin: 0; padding: .4rem 0; border: 0; grid-template-rows: calc(100svh - 62px - 1.6rem) 62px; } }
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1 data-t="name">Henograph</h1><button id="lang" lang="fr">Français</button></div>
+<p class="note" data-t="note"></p>
+<p data-t="intro"></p>
+<section>
+<div id="tune"><div id="po"><figure data-v="out"><div id="v-out"></div><figcaption data-t="c-out"></figcaption></figure><figure data-v="in"><div id="v-in"></div><figcaption data-t="c-in"></figcaption></figure><figure data-v="sy"><div id="v-sy"></div><figcaption data-t="c-sy"></figcaption></figure><figure data-v="br"><div id="v-br"></div><figcaption data-t="c-br"></figcaption></figure><div id="pb"></div></div>
+<div><p class="ph" data-t="touch"></p><h2 data-t="organs"></h2><div id="ps"></div><h2 data-t="pick"></h2><div id="fl"></div></div></div>
+<p class="soft" id="s" role="status" style="margin:.8rem 0 0"></p>
+</section>
+<h2 data-t="known"></h2>
+<p data-t="limits"></p>
+<ul id="src" class="soft">
+<li>Gaunt &amp; Gaunt 1977, <a href="https://doi.org/10.1002/jmor.1051520102">doi:10.1002/jmor.1051520102</a> <span data-t="s1"></span></li>
+<li>Peek, Youngren &amp; Phillips 1975, <a href="https://doi.org/10.1159/000124136">doi:10.1159/000124136</a> <span data-t="s2"></span></li>
+<li>Riede et al. 2019, <a href="https://doi.org/10.1371/journal.pbio.2006507">doi:10.1371/journal.pbio.2006507</a> <span data-t="s3"></span></li>
+<li>Hoese et al. 2000, <a href="https://doi.org/10.1242/jeb.203.12.1845">doi:10.1242/jeb.203.12.1845</a> <span data-t="s4"></span></li>
+</ul>
+<p class="soft"><span data-t="real"></span> Christoph Moning, Freising (<a href="https://www.inaturalist.org/observations/65801453">iNaturalist</a>), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>. <a href="index.html" data-t="home"></a> · <a href="https://github.com/ymajoros/hen-calls" data-t="code"></a></p>
+</main>
+<script type="module">
+/*MODULES*/
+const REAL = /*REAL*/;   // MP3 extracts of an open recording, for comparison only
+const W = {
+en: { other: "Français", name: "Henograph", note: "Experimental. This simulated voice is a trial, and its settings have not been checked by ear yet.", intro: "A simulated hen, seen from outside and from inside. Each slider sets an organ: the drawing changes, and so does her voice.", "c-out": "From outside: the beak, neck and belly move; the rest is hidden.", "c-in": "From inside: air leaves the air sacs, makes the membranes of the syrinx vibrate, and goes out through the trachea and beak.", "c-sy": "The syrinx from the front, enlarged: this is where the sound is made.", "c-br": "Pushes of air by the belly: four clucks, then the long note.", touch: "Tap a small drawing to enlarge it.", organs: "Set the organs", pick: "Or pick a hen", start: "Start", known: "What is known and what is assumed", limits: "The drawing is simplified and not to scale. The path of the air and the role of the muscles come from studies of chickens. The values of the settings are assumptions, chosen so that the sound resembles recorded calls. Clucks and the long note use two different settings of the simulation, although a hen makes both with the same organ.", s1: "(muscles and membranes, chickens)", s2: "(breathing muscles during calls, chickens)", s3: "(length of the trachea, roosters)", s4: "(beak opening, songbirds)", real: "Real hen: recording by", home: "Hen call synthesiser", code: "Code and article", b: ["Clucks", "Cackle", "Real hen: clucks", "Real hen: cackle"], err: "This sound could not be played.", v: ["Hen seen from outside", "Hen seen from inside, with the organs that make the sound", "Enlarged syrinx: a membrane on each side of the airway", "Pushes of air during the call"] },
+fr: { other: "English", name: "Poulographe", note: "Expérimental. Cette voix simulée est un essai, et ses réglages n'ont pas encore été vérifiés à l'oreille.", intro: "Une poule simulée, vue de dehors et vue de dedans. Chaque curseur règle un organe : le dessin change, et la voix aussi.", "c-out": "Vue de dehors : le bec, le cou et le ventre bougent, le reste est caché.", "c-in": "Vue de dedans : l'air part des sacs aériens, fait vibrer les membranes de la syrinx, puis sort par la trachée et le bec.", "c-sy": "La syrinx de face, agrandie : c'est ici que naît le son.", "c-br": "Poussées d'air du ventre : quatre « cot », puis le long cri.", touch: "Touche un petit dessin pour l'agrandir.", organs: "Règle les organes", pick: "Ou choisis une poule", start: "Départ", known: "Ce qui est connu, ce qui est supposé", limits: "Le dessin est simplifié et n'est pas à l'échelle. Le trajet de l'air et le rôle des muscles viennent d'études sur la poule. Les valeurs des réglages sont des suppositions, choisies pour que le son ressemble à des cris enregistrés. Les « cot » et le long cri utilisent deux réglages différents de la simulation, alors qu'une poule fait les deux avec le même organe.", s1: "(muscles et membranes, poules et coqs)", s2: "(muscles de la respiration pendant les cris, poules et coqs)", s3: "(longueur de la trachée, coqs)", s4: "(ouverture du bec, oiseaux chanteurs)", real: "Vraie poule : enregistrement de", home: "Synthétiseur de cris de poules", code: "Code et article", b: ["Cot cot", "Codèèèc", "Vraie poule : cot cot", "Vraie poule : codèèèc"], err: "Ce son n'a pas pu être lu.", v: ["Poule vue de dehors", "Poule vue de dedans, avec les organes qui font le son", "Syrinx agrandie : une membrane de chaque côté du passage de l'air", "Poussées d'air pendant le cri"] } };
+const $ = (i) => document.getElementById(i), figs = [...document.querySelectorAll("#po figure")], where = { pressure: "in", tension: "sy", unequal: "sy", gap: "sy", trachea: "in", beak: "out", d: "br", tempo: "br" };
+let lang = new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en", S = { ...BASE }, id = 0, ctx = null, node = null, on = null, turn = 0;
+const fmt = (q, x) => { const t = (x * q.mul).toFixed(q.dec ?? 0); return (lang === "fr" ? t.replace(".", ",") : t) + "\u00a0" + q.unit; }, big = (v) => { for (const f of figs) f.classList.toggle("big", f.dataset.v === v); };
+function show() {
+  const v = W[lang].v; $("v-out").innerHTML = hen(S, "outside", lang, v[0]); $("v-in").innerHTML = hen(S, "inside", lang, v[1]); $("v-sy").innerHTML = syrinx(S, lang, v[2]); $("v-br").innerHTML = breath(S, lang, v[3]);
+  for (const q of PARTS) { $("p-" + q.k).value = S[q.k]; $("o-" + q.k).textContent = fmt(q, S[q.k]); } for (const b of $("fl").children) b.setAttribute("aria-pressed", String(+b.dataset.id === id));
+}
+function stop() { turn++; if (node) { node.onended = null; node.stop(); node = null; } on?.setAttribute("aria-pressed", "false"); on = null; }
+function start(x, b) { let p = 1e-9; for (const v of x) p = Math.max(p, Math.abs(v)); const u = ctx.createBuffer(1, x.length, HZ); u.copyToChannel(x.map((v) => v * 0.6 / p), 0); node = ctx.createBufferSource(); node.buffer = u; node.connect(ctx.destination); node.onended = stop; node.start(); }
+async function press(b, i) {
+  const same = on === b; stop(); $("s").textContent = ""; if (same) return; on = b; b.setAttribute("aria-pressed", "true"); const mine = turn;
+  try { ctx ??= new AudioContext(); ctx.resume(); const type = ["series", "cackle"][i % 2];
+    if (i < 2) return start(henVoice(S, { type, seed: 1 + Math.floor(Math.random() * 1e9) }));
+    const bytes = Uint8Array.from(atob(REAL[type]), (c) => c.charCodeAt(0)), a = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(bytes.buffer); if (mine === turn) start(a.getChannelData(0));
+  } catch (e) { console.error(e); stop(); $("s").textContent = W[lang].err; }
+}
+function build() {
+  const w = W[lang]; stop(); document.documentElement.lang = lang; document.title = w.name; $("lang").textContent = w.other; $("lang").lang = lang === "en" ? "fr" : "en"; for (const e of document.querySelectorAll("[data-t]")) e.textContent = w[e.dataset.t];
+  $("ps").innerHTML = PARTS.map((q) => `<div><label for="p-${q.k}">${q[lang][0]}<output id="o-${q.k}"></output></label><input type="range" id="p-${q.k}" min="${q.lo}" max="${q.hi}" step="any"><small>${q[lang][1]}</small></div>`).join("");
+  for (const q of PARTS) $("p-" + q.k).oninput = (e) => { big(where[q.k]); id = -1; S[q.k] = +e.target.value; show(); };
+  $("pb").replaceChildren(...w.b.map((t, i) => { const b = document.createElement("button"); b.textContent = t; b.className = i < 2 ? "syn" : ""; b.setAttribute("aria-pressed", "false"); b.onclick = () => press(b, i); return b; }));
+  $("fl").replaceChildren(...Array.from({ length: 13 }, (_, i) => { const b = document.createElement("button"); b.dataset.id = i; b.textContent = i || w.start; b.onclick = () => { id = i; S = i ? anatomyOf(i) : { ...BASE }; show(); }; return b; }));
+  show();
+}
+for (const f of figs) f.onclick = () => big(f.dataset.v);
+$("lang").onclick = () => { lang = lang === "en" ? "fr" : "en"; try { history.replaceState(null, "", lang === "fr" ? "?lang=fr" : location.pathname); } catch {} build(); };
+big("in"); build();
+</script>
+</body>
+</html>
