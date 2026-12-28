@@ -85,6 +85,8 @@ All 80 clips are classified as labelled, but this is a fit, not a test. When set
 
 \paragraph{Check on known signals.} We used artificial pulse trains with known duration, pitch and alternation, 30 per condition, at signal-to-noise ratios of 15, 20 and 40~dB. Durations were overestimated by 1--2~ms. The median pitch error was below 0.2\,\% once octave errors were set aside. No doubled frame was reported without alternation. When every other pulse was weakened by 10\,\%, doubling was found in 97\,\% of frames at 40~dB but in at most 1\,\% at 20~dB and below: the index misses weak doubling in noise. Its response is not proportional to the alternation, so the share of doubled frames measures presence, not strength. When every other pulse was weakened by 40\,\% or more, up to 37\,\% of the signals were assigned to the wrong octave. The 25~dB criterion used for long notes was not tested.
 
+\paragraph{Lower limit of the pitch search.} A fundamental below 400~Hz cannot be found with the range above. We tested whether the limit could be lowered to 200~Hz, on artificial signals of 50 and 800~ms with a known pitch, 100 per condition, at the same three signal-to-noise ratios. The rule was fixed before the first run: at most 5\,\% of octave errors without period doubling, and, with doubling, at most 5~points more errors than with 400~Hz. The first condition was met: there was no octave error without doubling, and pitches of 220--390~Hz, which the 400~Hz limit misses, were found. The second was not. When every other pulse of a signal of 420--800~Hz was weakened by 60\,\%, all signals were placed an octave too low with 200~Hz, against at most 1\,\% with 400~Hz. We therefore keep 400~Hz, and give the values obtained with 200~Hz for comparison only (Table~\ref{tab:pitch}). The 400~Hz limit does not protect higher pitches: between 800 and 1200~Hz, with every other pulse weakened by 40\,\% or more, at least 90\,\% of the signals were placed an octave too low with either limit. Conversely, when the odd partials of a pitch of 220--390~Hz were 20~dB weaker than the even ones, all signals were placed an octave too high with either limit.
+
 \paragraph{Statistics.} Notes within a recording are not independent \citep{Hurlbert1984}, the birds are not identified, and the number of individuals limits what an acoustic analysis can show \citep{Fischer2013}. We therefore give medians and quartiles for each recording, summarise across recordings by the median and range of these medians, and make no significance test.
 
 \section{Results}
@@ -116,6 +118,18 @@ Short notes were measured in \AllSRec{} recordings (Fig.~\ref{fig:short}, Table~
 In the \AllioiRec{} recordings with at least five intervals (\AllioiN{} in all), the median interval is \Allioi~ms, with recording medians from \AllioiR~ms. Five of the seven lie between \KHCioi{} and \USBioi~ms, that is about five notes per second. Restricted to pairs of notes that both have a measurable periodicity, the median is \AllioiP~ms (\AllioiPR~ms, \AllioiPRec{} recordings).
 
 Peak frequencies are \AllpkD~Hz in domestic recordings and \AllpkJ~Hz in the three junglefowl recordings. The median frequency, which does not depend on a chosen band, is \AllmdD~Hz and \AllmdJ~Hz respectively. The band 600--1200~Hz holds \AllshD\,\% of the energy in the former and \AllshJ\,\% in the latter (Fig.~\ref{fig:spec}); the ranges overlap, and the junglefowl peaks lie just above the edge of the band. With two recordists for junglefowl, this contrast may reflect place, equipment or call type as much as the birds.
+
+The limit of the pitch search matters for some recordings (Table~\ref{tab:pitch}). With 200~Hz, more short notes have a measurable periodicity, and the median $\fz$ falls to \RoblowWMC~Hz in WM2, \RoblowUSB~Hz in US1, \RoblowUSD~Hz in US3 and \RoblowDEB~Hz in DE1. These notes may have a fundamental that the 400~Hz limit misses, or a doubled period, or carry a low sound from the background; we cannot tell. The other recordings change less, and long notes little except in KH2, which has four. The durations, intervals and spectra above do not depend on this limit.
+
+\begin{table}[t]\centering\small
+\caption{Effect of the lower limit of the pitch search. The limit used in this study is 400~Hz; 200~Hz failed our test with period doubling and is shown for comparison. Periodic: share of short notes with a measurable periodicity. $\fz$: median main periodicity. $^{j}$: junglefowl. Recordings with fewer than five short or two long notes are marked --.}\label{tab:pitch}
+\footnotesize\begin{tabular}{lrrrrrr}\toprule
+& \multicolumn{4}{c}{Short notes} & \multicolumn{2}{c}{Long notes}\\\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+& \multicolumn{2}{c}{Periodic (\%)} & \multicolumn{2}{c}{$\fz$ (Hz)} & \multicolumn{2}{c}{$\fz$ (Hz)}\\
+Recording & 400 & 200 & 400 & 200 & 400 & 200\\\midrule
+\tableinput results/table_pitch.tex \bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[t]\centering
 \begin{tikzpicture}
@@ -226,7 +240,7 @@ One listener judged the clucks and cackles of the final version satisfactory whe
 \item \textbf{Selection.} The level criterion favours loud and close birds. The analysed segments were chosen beforehand by an AI system from spectrogram images, and the rules of the program were set after a first sorting of the same files made in that way. All listening was done by one person without special training, so agreement between listeners is unknown, and most files rejected by the program or from their spectrograms were not listened to.
 \item \textbf{Recording chain.} Lossy coding, automatic gain and noise suppression can alter levels, noise and high frequencies; domestic fowl also call louder in noise \citep{Brumm2009}. PL1, on which the description of long calls rests, is probably affected by noise suppression. MP3 coding at 128~kb/s leaves common measures unbiased on average but makes the peak frequency less precise \citep{Araya2019}; we found no equivalent study for Vorbis or AAC.
 \item \textbf{Reverberation} lengthens notes.
-\item \textbf{Measurement.} Durations depend on the criterion. Short notes were not verified one by one to be vocal. Notes are separated by thresholds, and overlapping birds are not distinguished. $\fz$ carries an octave ambiguity, and weak doubling is missed in noise. Spectral peaks are not vocal-tract resonances, whose estimation has many pitfalls \citep{Fitch2025}.
+\item \textbf{Measurement.} Durations depend on the criterion. Short notes were not verified one by one to be vocal. Notes are separated by thresholds, and overlapping birds are not distinguished. $\fz$ carries an octave ambiguity. It was searched above 400~Hz only, because a lower limit produced octave errors on signals with period doubling; lower fundamentals are therefore missed or placed an octave too high, which may concern the short notes of WM2, US1, US3 and DE1. Weak doubling is missed in noise. Spectral peaks are not vocal-tract resonances, whose estimation has many pitfalls \citep{Fitch2025}.
 \item \textbf{Geography.} The recordings come from several countries, but they allow no conclusion about regional differences.
 \end{itemize}
 
