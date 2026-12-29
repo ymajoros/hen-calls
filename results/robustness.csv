@@ -7,7 +7,7 @@ ioi median of recording medians (ms),212,176,218
 ioi leaving one recording out (ms),212,199,212
 ioi one value per place (ms),197,159,238
 ioi number of independent values,55,--,--
-interval variation, synthetic,0.31,--,--
+interval variation, synthetic,0.26,--,--
 interval variation, recordings,0.34,0.17,0.57
 short notes limited by the background at 15 dB (%),24,0,67
 PL1 pitch change after 0.4 s (%), 11 calls,-19,-23,-15
@@ -17,9 +17,9 @@ PL1 doubled frames in the 0.2 s before (%), 16 calls,10,2,20
 PL1 calls in which the rise exceeds the fall, cut at 1500 Hz, of 16,10,--,--
 PL1 calls in which the rise exceeds the fall, cut at 2200 Hz, of 16,14,--,--
 S0 pitch change after 0.4 s (%), 19 calls,-14,-16,-1
-S0 doubled frames 0.4-0.6 s after (%), 15 calls,28,10,50
+S0 doubled frames 0.4-0.6 s after (%), 16 calls,28,10,48
 S0 doubled frames 0-0.3 s after (%), 24 calls,26,--,--
-S0 doubled frames in the 0.2 s before (%), 23 calls,24,9,40
-synthetic minus PL1 above 1.8 kHz, before the opening (dB),11,7,15
-synthetic minus PL1 above 1.8 kHz, after the opening (dB),7,1,15
+S0 doubled frames in the 0.2 s before (%), 23 calls,24,9,41
+synthetic minus PL1 above 1.8 kHz, before the opening (dB),12,8,16
+synthetic minus PL1 above 1.8 kHz, after the opening (dB),7,-0,15
 duration with the short notes set aside (ms),52,31,66
