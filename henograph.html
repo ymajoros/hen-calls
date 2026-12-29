@@ -252,6 +252,7 @@ const PHYS = {
   flutter: 0.1,                                  // slow random change of pressure (relative, time constant 12 ms)
   pitchWithPressure: 0.1,                        // tension follows pressure within a note (relative change for full pressure change)
   attack: 0,                                     // s: duration of the soft start of a cluck
+  muffled: 1200, clear: 6000,                    // Hz: cut-off of the closed and of the open beak during that start
   throat: 0, throatQ: 2, throatGain: 1,         // throat and mouth cavity: share of the sound that passes through one broad resonance (at hen.throatHz), its Q and gain
   cluckRise: 0.012, cluckFall: 0.02, cluckLength: 0.085,   // s: the pressure gesture of a cluck
 };
@@ -297,12 +298,12 @@ const makeVoice = (P) => function voice(kind, hen, { hz, d = 0.4, strength = 1, 
     return { p: p0 * e * Math.exp(P.flutter * flutter()), hz: P.cluckTension * f0 * (1 + tilt * (t / dur - 0.5) + P.cluckWobble * wobble() + P.pitchWithPressure * (e - 1)), gape: clip(gape * (0.4 + 0.6 * e)) }; }, r, P);
   // the membranes start only some way up the pressure rise: drop the silent lead, so that the note sounds at the time the phrase asks for
   let m = 0, k0 = 0; for (const v of y) m = Math.max(m, Math.abs(v)); while (k0 < y.length - 1 && Math.abs(y[k0]) < 0.03 * m) k0++; const o = y.subarray(Math.max(0, k0 - Math.round(0.004 * HZ)));
-  if (P.attack) for (let i = 0; i < o.length && i < P.attack * HZ; i++) o[i] *= smooth(i / (P.attack * HZ));   // the beak opens gradually: a soft start
+  if (P.attack) { let l1 = 0, l2 = 0; for (let i = 0; i < o.length; i++) { const e = smooth(i / (P.attack * HZ)), k = 1 - Math.exp(-2 * Math.PI * (P.muffled + (P.clear - P.muffled) * e) / HZ); l1 += (o[i] * e - l1) * k; l2 += (l1 - l2) * k; o[i] = l2; } }   // the beak opens gradually: a soft and muffled start
   return o;
 };
 const CLUCK = { ...PHYS, ...{ reflClosed: 0.5181,  reflOpen: 0.4729,  wallLoss: 0,  damping: 0.04,  saturation: 27.14,  hit: 45.91,  asymmetry: 0.8165,  coupling: 0.02409,  hardening: 0.03392,  backPressure: 0.2678,  turbulence: 0.3814,  beak: 0.02,  beakOpen: 0.3627,  cluckPressure: 2474,  gawkPressure: 2716,  cluckTension: 1.086,  gawkTension: 0.9014,  cluckWobble: 0.03015,  gawkWobble: 0.009864,  flutter: 0.1642,  pitchWithPressure: 0.1104,  cluckRise: 0.02009,  cluckFall: 0.02038,  cluckLength: 0.1102}, ...{ cluckPressure: 1400,  cluckTension: 1.135,  cluckWobble: 0.03914,  cluckRise: 0.06706,  cluckLength: 0.1458,  cluckGape: 0.3256,  flutter: 0.07517,  pitchWithPressure: 0.007795} };
 // Low clucks: about 250-340 pulses of air per second, each making the throat ring near 0.9 kHz. Fitted to the low clucks of DE1, US1 and WM2 (pulse rate, spectrum, length, depth of the pulses, attack).
-const CLUCK_LOW = { ...PHYS, restGap: 0.0006, reflClosed: 0.8211, reflOpen: 0.7311, wallLoss: 0.4395, damping: 0.1254, saturation: 19.82, hit: 55.81, asymmetry: 0.9227, coupling: 0.1459, hardening: 0.08404, backPressure: 0.8, turbulence: 0.1951, beak: 0.1104, beakOpen: 0.4462, cluckPressure: 3500, cluckTension: 0.9449, cluckWobble: 0.03084, flutter: 0.1028, pitchWithPressure: 0.01212, cluckRise: 0.03, cluckLength: 0.145, cluckGape: 0.1775, attack: 0.055, throat: 0.6519, throatQ: 3.898, throatGain: 3.899 };
+const CLUCK_LOW = { ...PHYS, restGap: 0.0006, reflClosed: 0.8211, reflOpen: 0.7311, wallLoss: 0.4395, damping: 0.1254, saturation: 19.82, hit: 55.81, asymmetry: 0.9227, coupling: 0.1459, hardening: 0.08404, backPressure: 0.8, turbulence: 0.1951, beak: 0.1104, beakOpen: 0.4462, cluckPressure: 3500, cluckTension: 0.9449, cluckWobble: 0.03084, flutter: 0.1028, pitchWithPressure: 0.01212, cluckRise: 0.03, cluckLength: 0.15, cluckGape: 0.1775, attack: 0.08, muffled: 700, clear: 3000, throat: 0.6519, throatQ: 3.898, throatGain: 3.899 };
 const LONG = { ...PHYS, ...{ reflClosed: 0.9257,  reflOpen: 0.7394,  wallLoss: 0.4063,  damping: 0.08091,  saturation: 12,  hit: 47.02,  asymmetry: 0.9107,  coupling: 0.004,  hardening: 0.1884,  backPressure: 0.6764,  turbulence: 0.04601,  beak: 0.02,  beakOpen: 0.3168,  cluckPressure: 2017,  gawkPressure: 1878,  cluckTension: 0.9922,  gawkTension: 0.9869,  cluckWobble: 0.01064,  gawkWobble: 0.01559,  flutter: 0.04364,  pitchWithPressure: 0.2105,  cluckRise: 0.007664,  cluckFall: 0.006077,  cluckLength: 0.06496} };
 
 /// Anatomy: pressure, tension, unequal (difference between the membranes), beak: relative to the fitted values. gap, trachea: mm. d (long push of air), tempo: s.
