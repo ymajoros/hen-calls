@@ -115,10 +115,10 @@ export function gawk(hen, { hz = hen.gawkHz, d = 0.3, strength = 1, style = "bot
   const src = voiceSource(n, r, {
     hz: (t) => f0 * (1 + startGlide * Math.exp(-t / 0.02) + - endFall * ending(t) + drift * (t / d - 0.5) + arch * (1 - (2 * t / d - 1) ** 2) - fall * smooth((t - openAt) / 0.4) + 0.008 * lv[Math.min(n - 1, Math.round(t * HZ))]),
     level: (t) => strength * env(t), open: (t) => 0.78 - (0.22 + 0.3 * bright) * opening(t),
-    alt, noise: (t) => ((style === "smooth" ? 0.03 : 0.085) + 0.3 * hoarse * hoarse + 0.12 * harsh) * (1 + 5 * Math.exp(-t / 0.02)) * (0.3 + 0.7 * opening(t)),
+    alt, noise: (t) => ((style === "smooth" ? 0.03 : 0.05) + 0.3 * hoarse * hoarse + 0.12 * harsh) * (1 + 5 * Math.exp(-t / 0.02)) * (0.3 + 0.7 * opening(t)),
     jit: (t) => 0.003 + 0.009 * hoarse + 0.03 * harsh + 0.05 * Math.exp(-t / 0.012) + 0.006 * ending(t) + 0.018 * rough(t), shim: (t) => 0.05 + 0.1 * hoarse + 0.5 * harsh + 0.12 * ending(t) + 0.3 * rough(t), wob: (t) => 0.007 + 0.004 * hoarse + 0.05 * harsh + 0.04 * Math.exp(-t / 0.02) + 0.012 * ending(t) + 0.03 * rough(t),
   });
-  return tract(src, hen, (t) => clip((0.45 + 0.55 * bright) * opening(t) + 0.04 * long), r, -12 * long + (1 - long) * (-6.5 + 6 * bright), 0.34);
+  return tract(src, hen, (t) => clip((0.45 + 0.55 * bright) * opening(t) + 0.04 * long), r, -12 * long + (1 - long) * (-13 + 6 * bright), 0.34);
 }
 
 /// Small room or yard: a few early reflections and a short diffuse tail. [ESC] 80 ms after a cluck the level is 25-30 dB below

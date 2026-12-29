@@ -11,7 +11,7 @@ export { HZ };
 const high = makeVoice(CLUCK), deep = makeVoice(CLUCK_LOW);
 const voice = (kind, hen, o, r) => (kind === "gawk" ? gawk(hen, { ...o, style: "half" }, r) : (hen.low ? deep : high)(kind, hen, o, r));
 /// The properties of a bird with low clucks: pulse rate and resonance of the throat. low: whether this bird clucks low when nothing is asked (a little under half of the birds, as in the recordings: 4 of 9).
-export function lowBird(id) { const r = seeded(341 ^ (id * 1597334677)), hz = 255 * (335 / 255) ** r(), throatHz = 820 * (960 / 820) ** r(); return { low: r() < 0.45, hz, throatHz }; }
+export function lowBird(id) { const r = seeded(341 ^ (id * 1597334677)), hz = 255 * (335 / 255) ** r(), throatHz = 830 * (1040 / 830) ** r(); return { low: r() < 0.45, hz, throatHz }; }
 export function hencall3(o = {}) {
   const id = o.hen ?? o.seed ?? 1; let hen = id;
   if (typeof id !== "object") { const b = lowBird(id), low = o.low === undefined ? b.low : !!o.low, h = makeHen(id); hen = low ? { ...h, low, cluckHz: b.hz, throatHz: b.throatHz } : h; }
