@@ -24,6 +24,7 @@ node synth/render-call3.mjs cackle.wav type=cackle hen=12 seed=3
 | `seed` | same seed, same sound |
 | `d` | length of the long note of the cackle (s) |
 | `hoarse` | 0 to 1: hoarseness; by default it depends on the bird |
+| `low` | `1`: low clucks, about 250-340 pulses per second; `0`: clear clucks near 800 Hz; by default it depends on the bird |
 | `room` | 0 to 1: reflections of a small room |
 
 ```js
@@ -31,7 +32,7 @@ import { hencall3, HZ } from "./synth/hencall3.js";
 const samples = hencall3({ type: "cackle", hen: 7, seed: 1 });   // 32 kHz
 ```
 
-This is the third version. Its clucks come from the physical model described below and its long note from the signal-based second version (`synth/hencall2.js`); the combination was chosen by ear, by one listener. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. It has not been tested in a listening experiment. The article describes it and compares it with the recordings (sections 6 and 7).
+This is the third version. Its clucks come from the physical model described below and its long note from the signal-based second version (`synth/hencall2.js`); the combination was chosen by ear, by one listener. Its constants were set from measurements of recordings, among them the hen clips of ESC-50; none of these sounds is in it. Its clucks are of two kinds, clear or low and pulsed, both found in the recordings. It has not been tested in a listening experiment. The article describes it and compares it with the recordings (sections 6 and 7).
 
 ### The henograph
 
@@ -58,6 +59,7 @@ The crowing rules (`src/crow.hpp`) are checked separately, on the rooster and he
 | `src/screen.cpp`, `crow.hpp`, `crow_check.cpp` | sorting of the files before listening, crowing rules and their check |
 | `src/check.cpp` | accuracy on artificial signals with known values |
 | `src/check_pitch.cpp` | test of a 200 Hz lower limit for the pitch search (not adopted) |
+| `src/repetition.cpp` | repetition rate of the pulses in short notes (180-1500 Hz), and its test on artificial signals |
 | `src/render.mjs` | the synthetic calls that are analysed (fixed random seed) |
 | `data/screening.csv` | the 66 files screened, with source, author, licence, decision and reason |
 | `data/listening.csv` | answers of the check by ear of every measured note |
@@ -65,6 +67,7 @@ The crowing rules (`src/crow.hpp`) are checked separately, on the rooster and he
 | `data/recordings.csv` | the 11 recordings kept and the segments analysed |
 | `results/robustness.csv` | intervals, weight of each recording, effect of the settings |
 | `results/pitch_limit.csv`, `check_pitch.csv` | pitch with a 400 and a 200 Hz lower limit, on the recordings and on artificial signals |
+| `results/repetition.csv`, `repetition_summary.csv`, `check_repetition.csv` | repetition rate of every short note, per recording, and on artificial signals |
 | `results/set_aside.csv` | short and long notes found by the program but not used |
 | `results/`, `figures/` | output of the analysis |
 

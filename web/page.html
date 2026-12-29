@@ -56,6 +56,7 @@ pre { overflow-x: auto; background: var(--bg); border-radius: 8px; padding: .8re
 <div class="field" id="df"><label for="d">Length of the long note</label><output id="do"></output><input type="range" id="d" min="0.2" max="0.7" step="0.05"><small>Cackle only.</small></div>
 <div class="field"><label for="room">Room</label><output id="roomo"></output><input type="range" id="room" min="0" max="1" step="0.1"></div>
 <div class="field"><label for="vol">Volume</label><output id="volo"></output><input type="range" id="vol" min="0" max="100" step="5" value="60"></div>
+<div class="field"><label for="low">Kind of cluck</label><select id="low"><option value="-1">As the hen does</option><option value="0">Clear, near 800 Hz</option><option value="1">Low, about 300 pulses per second</option></select><small id="lowo"></small></div>
 <label class="check"><input type="checkbox" id="fresh" checked> Slightly different each time</label>
 </section>
 </div>
@@ -73,14 +74,14 @@ const $ = (id) => document.getElementById(id);
 const TYPES = { clucks: ["Clucks", "a few, close together"], series: ["Clucking", "about five notes per second"], cackle: ["Cackle", "short notes, then a long one"] };
 const REAL = /*REAL*/;   // MP3 extracts of open recordings, for comparison only
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const LIMITS = { hen: [1, 60], d: [0.2, 0.7], hoarse: [-1, 1], room: [0, 1], seed: [0, 1e9] }, state = { type: "series", hen: 7, d: 0.4, room: 0.5, hoarse: -1, seed: 1 };
+const LIMITS = { hen: [1, 60], d: [0.2, 0.7], hoarse: [-1, 1], room: [0, 1], low: [-1, 1], seed: [0, 1e9] }, state = { type: "series", hen: 7, d: 0.4, room: 0.5, hoarse: -1, low: -1, seed: 1 };
 
 // Settings can come from the address, so that a link gives back the same sound.
-for (const [k, v] of new URLSearchParams(location.hash.slice(1))) { if (k === "type") { if (v in TYPES) state.type = v; } else if (k in LIMITS && Number.isFinite(+v)) state[k] = clamp(k === "hen" || k === "seed" ? Math.round(+v) : +v, ...LIMITS[k]); }
+for (const [k, v] of new URLSearchParams(location.hash.slice(1))) { if (k === "type") { if (v in TYPES) state.type = v; } else if (k in LIMITS && Number.isFinite(+v)) state[k] = clamp(k === "hen" || k === "seed" || k === "low" ? Math.round(+v) : +v, ...LIMITS[k]); }
 if (location.hash.length > 1) $("fresh").checked = false;
 
 let last = null, shown = null, ctx = null, gain = null, node = null, turn = 0;
-const compute = () => hencall3({ type: state.type, seed: state.seed, hen: state.hen, d: state.d, room: state.room, ...(state.hoarse < 0 ? {} : { hoarse: state.hoarse }) });   // hoarse -1: as the bird is
+const compute = () => hencall3({ type: state.type, seed: state.seed, hen: state.hen, d: state.d, room: state.room, ...(state.hoarse < 0 ? {} : { hoarse: state.hoarse }), ...(state.low < 0 ? {} : { low: state.low }) });   // hoarse -1: as the bird is
 function sound(x) {
   shown = x; draw(x);
   if (!gain) { gain = ctx.createGain(); gain.connect(ctx.destination); } gain.gain.value = ($("vol").value / 100) ** 2;
@@ -108,14 +109,16 @@ function draw(x) {
   const step = [0.02, 0.05, 0.1, 0.2, 0.5, 1].find((s) => dur / s <= 8) ?? 1; g.textAlign = "center"; for (let s = 0; s < dur - 0.03; s += step) { const X = L + ((s + 0.03) / dur) * w; g.beginPath(); g.moveTo(X, T + h); g.lineTo(X, T + h + 4); g.stroke(); g.fillText(+s.toFixed(2), X, T + h + 12); } g.fillText("Time (s)", L + w / 2, H - 6);
 }
 function show() {
-  for (const k of ["hen", "d", "room"]) $(k).value = state[k];
+  for (const k of ["hen", "d", "room", "low"]) $(k).value = state[k];
+  $("lowo").textContent = `Hen ${state.hen} has ${lowBird(state.hen).low ? "low" : "clear"} clucks.`;
   const own = state.hoarse < 0 ? makeHen(state.hen).hoarse : state.hoarse; $("hoarse").value = own; $("hoarseo").textContent = `${Math.round(own * 100)} %`; $("heno").textContent = state.hen; $("do").textContent = `${state.d.toFixed(2)} s`; $("roomo").textContent = `${Math.round(state.room * 100)} %`; $("volo").textContent = `${$("vol").value} %`;
   const long = state.type === "cackle"; $("df").classList.toggle("off", !long); $("d").disabled = !long;
   for (const b of $("types").children) b.setAttribute("aria-pressed", b.dataset.type === state.type);
   if (last) $("info").textContent = `Synthetic: ${TYPES[state.type][0].toLowerCase()}, ${(last.length / HZ).toFixed(2)} s. Stronger marks are louder.`;
-  const { type, hen, d, room, seed } = state, h = state.hoarse < 0 ? "" : ` hoarse: ${state.hoarse},`; $("code").textContent = `import { hencall3, HZ } from "./hencall3.js";\n\nconst samples = hencall3({ type: "${type}", hen: ${hen}, d: ${d}, room: ${room},${h} seed: ${seed} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
+  const { type, hen, d, room, seed } = state, h = state.hoarse < 0 ? "" : ` hoarse: ${state.hoarse},`, lo = state.low < 0 ? "" : ` low: ${!!state.low},`; $("code").textContent = `import { hencall3, HZ } from "./hencall3.js";\n\nconst samples = hencall3({ type: "${type}", hen: ${hen}, d: ${d}, room: ${room},${h}${lo} seed: ${seed} });\nconst audio = new AudioContext(), buffer = audio.createBuffer(1, samples.length, HZ);\nbuffer.copyToChannel(samples, 0);\nconst source = audio.createBufferSource();\nsource.buffer = buffer; source.connect(audio.destination); source.start();`;
 }
 for (const [k, [name, hint]] of Object.entries(TYPES)) { const b = document.createElement("button"); b.dataset.type = k; b.innerHTML = `${name}<small>${hint}</small>`; b.onclick = () => { state.type = k; play(); }; $("types").append(b); }
+$("low").onchange = () => { state.low = +$("low").value; play(); };
 for (const k of ["hen", "d", "room", "hoarse"]) { $(k).oninput = () => { state[k] = +$(k).value; show(); }; $(k).onchange = () => { state[k] = +$(k).value; play(); }; }
 $("vol").oninput = () => { if (gain) gain.gain.value = ($("vol").value / 100) ** 2; $("volo").textContent = `${$("vol").value} %`; };
 $("play").onclick = play; $("realb").onclick = playReal; $("stop").onclick = stop;

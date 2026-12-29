@@ -33,6 +33,7 @@ export const PHYS = {
   cluckWobble: 0.03, gawkWobble: 0.01,           // slow random change of membrane tension (relative, time constant 8 ms)
   flutter: 0.1,                                  // slow random change of pressure (relative, time constant 12 ms)
   pitchWithPressure: 0.1,                        // tension follows pressure within a note (relative change for full pressure change)
+  throat: 0, throatQ: 2, throatGain: 1,         // throat and mouth cavity: share of the sound that passes through one broad resonance (at hen.throatHz), its Q and gain
   cluckRise: 0.012, cluckFall: 0.02, cluckLength: 0.085,   // s: the pressure gesture of a cluck
 };
 const ou = (r, tau, step) => { let v = gauss(r); const k = Math.exp(-step / tau), s = Math.sqrt(1 - k * k); return () => (v = v * k + s * gauss(r)); };
@@ -42,6 +43,7 @@ export function physNote(dur, hen, gesture, r, P = PHYS) {
   const n = Math.round((dur + 0.03) * HZ), out = new Float32Array(n), L = P.tracheaLength * hen.size * 1.03, N = Math.max(2, Math.round(L / C * FS)), area = Math.PI * P.tracheaRadius ** 2, Z = RHO * C / area;
   const fwd = new Float32Array(N), back = new Float32Array(N); let iw = 0, x1 = 1e-6, v1 = 0, x2 = 1e-6, v2 = 0, lp = 0, nz = 0, acc = 0, prev = 0, o1 = 0, o2 = 0, h1 = 0, h2 = 0;
   const asym = clip(P.asymmetry - 0.08 * (hen.hoarse - 0.2), 0.6, 1), noiseAmount = P.turbulence * (0.7 + 1.5 * hen.hoarse), a0 = P.restGap;
+  const kq = P.throat ? 1 / P.throatQ : 0, kg = Math.tan(Math.PI * (P.throatHz ?? hen.throatHz ?? 880) / HZ), kd = 1 / (1 + kg * (kg + kq)); let c1 = 0, c2 = 0;
   for (let k = 0; k < n; k++) {
     const g = gesture(k / HZ), w1 = 2 * Math.PI * g.hz, w2 = w1 * asym, Ps = g.p, rg = P.reflClosed + (P.reflOpen - P.reflClosed) * g.gape;
     for (let j = 0; j < OS; j++) {
@@ -56,7 +58,8 @@ export function physNote(dur, hen, gesture, r, P = PHYS) {
       acc += (1 - rg) * top;
     }
     const y = acc / OS; acc = 0; const d = y - prev; prev = y;                                                        // radiation: time derivative of what leaves the glottis
-    const kf = clip(P.beak + P.beakOpen * g.gape, 0.01, 0.9); o1 += (d - o1) * kf; o2 += (o1 - o2) * kf; h1 += (o2 - h1) * 0.08; h2 += (o2 - h1 - h2) * 0.08; out[k] = o2 - h1 - h2;
+    let e = d; if (kq) { const v3 = d - c2, v1 = kd * (c1 + kg * v3), v2 = c2 + kg * v1; c1 = 2 * v1 - c1; c2 = 2 * v2 - c2; e = d * (1 - P.throat) + P.throat * P.throatGain * kq * v1; }   // throat and mouth cavity: one resonance
+    const kf = clip(P.beak + P.beakOpen * g.gape, 0.01, 0.9); o1 += (e - o1) * kf; o2 += (o1 - o2) * kf; h1 += (o2 - h1) * 0.08; h2 += (o2 - h1 - h2) * 0.08; out[k] = o2 - h1 - h2;
   }
   return out;
 }
@@ -77,6 +80,8 @@ export const makeVoice = (P) => function voice(kind, hen, { hz, d = 0.4, strengt
   let m = 0, k0 = 0; for (const v of y) m = Math.max(m, Math.abs(v)); while (k0 < y.length - 1 && Math.abs(y[k0]) < 0.03 * m) k0++; return y.subarray(Math.max(0, k0 - Math.round(0.004 * HZ)));
 };
 export const CLUCK = { ...PHYS, ...{ reflClosed: 0.5181,  reflOpen: 0.4729,  wallLoss: 0,  damping: 0.04,  saturation: 27.14,  hit: 45.91,  asymmetry: 0.8165,  coupling: 0.02409,  hardening: 0.03392,  backPressure: 0.2678,  turbulence: 0.3814,  beak: 0.02,  beakOpen: 0.3627,  cluckPressure: 2474,  gawkPressure: 2716,  cluckTension: 1.086,  gawkTension: 0.9014,  cluckWobble: 0.03015,  gawkWobble: 0.009864,  flutter: 0.1642,  pitchWithPressure: 0.1104,  cluckRise: 0.02009,  cluckFall: 0.02038,  cluckLength: 0.1102}, ...{ cluckPressure: 1400,  cluckTension: 1.135,  cluckWobble: 0.03914,  cluckRise: 0.06706,  cluckLength: 0.1458,  cluckGape: 0.3256,  flutter: 0.07517,  pitchWithPressure: 0.007795} };
+// Low clucks: about 250-340 pulses of air per second, each making the throat ring near 0.9 kHz. Fitted to the low clucks of DE1, US1 and WM2 (pulse rate, spectrum, length, depth of the pulses).
+export const CLUCK_LOW = { ...PHYS, restGap: 0.0006, reflClosed: 0.925, reflOpen: 0.677, wallLoss: 0.1453, damping: 0.112, saturation: 28.45, hit: 43.28, asymmetry: 1, coupling: 0.0849, hardening: 0.1156, backPressure: 0.8, turbulence: 0.3703, beak: 0.3333, beakOpen: 0.07043, cluckPressure: 3500, cluckTension: 0.9449, cluckWobble: 0.03928, flutter: 0.1146, pitchWithPressure: 0.04346, cluckRise: 0.005063, cluckLength: 0.1129, cluckGape: 0.8, throat: 0.7956, throatQ: 1, throatGain: 6 };
 const LONG = { ...PHYS, ...{ reflClosed: 0.9257,  reflOpen: 0.7394,  wallLoss: 0.4063,  damping: 0.08091,  saturation: 12,  hit: 47.02,  asymmetry: 0.9107,  coupling: 0.004,  hardening: 0.1884,  backPressure: 0.6764,  turbulence: 0.04601,  beak: 0.02,  beakOpen: 0.3168,  cluckPressure: 2017,  gawkPressure: 1878,  cluckTension: 0.9922,  gawkTension: 0.9869,  cluckWobble: 0.01064,  gawkWobble: 0.01559,  flutter: 0.04364,  pitchWithPressure: 0.2105,  cluckRise: 0.007664,  cluckFall: 0.006077,  cluckLength: 0.06496} };
 
 /// Anatomy: pressure, tension, unequal (difference between the membranes), beak: relative to the fitted values. gap, trachea: mm. d (long push of air), tempo: s.

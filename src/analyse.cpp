@@ -42,6 +42,7 @@ static void analyse(Rec& r, const Vec& x, double fs, Params P) {
 }
 template <class F> static Vec col(const vector<Call>& v, F f) { Vec o; for (auto& c : v) { double u = f(c); if (u == u) o.push_back(u); } return o; }
 static string num(double v, int d) { if (v != v) return "--"; char b[32]; snprintf(b, 32, "%.*f", d, v); return b; }
+static string cell(double v, int d) { return v != v ? "nan" : num(v, d); }   // empty cell of a curve, skipped by the plots
 static string iqr(const Vec& v, double k, int d) { return v.empty() ? "--" : num(k * quantile(v, .5), d) + " (" + num(k * quantile(v, .25), d) + "--" + num(k * quantile(v, .75), d) + ")"; }
 
 // 95 % percentile interval of the median of the group medians: recordings are drawn first, then notes inside each one.
@@ -106,7 +107,7 @@ int main(int, char** v) {
     if (r.longs.size() > 9) {   // medians aligned on the opening
       std::ofstream f(out + "/aligned_" + r.code + ".dat"); f << "t high f0 sub\n";
       for (int d = -50; d <= 60; d += 2) { Vec h, p; double s = 0, n = 0; for (auto& c : r.longs) { Open o = opening(c); if (o.i < 0) continue; for (int j = o.i + d; j < o.i + d + 2; j++) { if (j < 0 || j >= (int)c.fr.size()) continue; auto& z = c.fr[j]; if (z.high == z.high) h.push_back(10 * std::log10(z.high + 1e-6)); if (z.clarity > 0.6) p.push_back(z.f0 / o.f0); if (z.sub == z.sub) { n++; s += z.sub > 10; } } }
-        if (h.size() >= 10) f << num(d * 0.01, 2) << ' ' << num(quantile(h, .5), 1) << ' ' << num(quantile(p, .5), 3) << ' ' << num(n ? 100 * s / n : 0, 0) << '\n'; }
+        if (h.size() >= 10) f << cell(d * 0.01, 2) << ' ' << cell(quantile(h, .5), 1) << ' ' << cell(quantile(p, .5), 3) << ' ' << cell(n ? 100 * s / n : 0, 0) << '\n'; }
     }
     { string K; for (char c : r.code) K += isdigit(c) ? string(1, "ABCDEFGHIJ"[c - '0']) : string(1, c); auto M = [&](string n, string val) { mac << "\\newcommand{\\" << K << n << "}{" << val << "}\n"; }; M("nS", std::to_string(du.size())); M("nL", std::to_string(dl.size())); M("durS", q(du, 1000, 0)); M("ioi", q(r.ioi, 1000, 0)); M("durL", q(dl, 1000, 0)); M("fL", q(fl, 1, 0)); M("rise", q(od, 1, 0)); M("drop", q(ofa, 1, 0)); M("octx", std::to_string(octx)); M("octf", num(fa ? 100. * fo / fa : 0, 0)); M("fall", std::to_string(fall) + " of " + std::to_string(no)); M("dF", q(of, 100, 0)); M("pos", q(oa, 1, 2)); M("subA", q(os0, 100, 0)); M("subB", q(os1, 100, 0)); M("subUp", std::to_string(sup) + " of " + std::to_string(os0.size())); }
     fprintf(stderr, "%s short %zu long %zu\n", r.code.c_str(), du.size(), dl.size());
